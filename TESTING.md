@@ -24,6 +24,7 @@ Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 143 tests in `ap
 | `ToolVisibilityTest` (3) | Hidden categories and tools disappear from the list and from search |
 | `PdfOpsTest` (11) | Page ranges (incl. open-ended and invalid), split groups, page labels, visual↔PDF coordinates for every /Rotate, crop mapping, anchors, content bounds (auto-trim), image page layout, downscale targets, text → Markdown |
 | `MaskOpsTest` (14) | Mask alpha ramp, head finding (step shoulders, gradually sloping shoulders, a stray blob above the head), passport crop proportions and clamping, box mean, guided filter removing a 6 px overshoot (including navy vs dark red with equal brightness), bilinear resampling, 300 dpi sizes, print-sheet grid, hex colours |
+| `LinkCleanerTest` (19) | Real share links from Instagram (igsh, carousel index kept), YouTube (si, t kept), Spotify, TikTok, Google Maps (g_ep), X and Amazon (/ref= path); utm and click ids anywhere; unknown parameters kept unless "Remove all"; kept parameters not re-encoded; Google and Facebook redirect unwrapping; short-link flags; several links inside shared text, with trailing punctuation and brackets; short-link detection on plain strings; redirect Location resolving (absolute and relative); requests always https
 
 ## On-device checks (emulator, 2026-11-21)
 

@@ -1,6 +1,6 @@
 # ToolX
 
-A personal Android toolbox for video, audio and image tasks. Everything runs on the phone, with no network and no ads.
+A personal Android toolbox for video, audio and image tasks. Everything runs on the phone, with no ads. The only time it goes online is Clean link expanding a share short link.
 
 ## Tools
 
@@ -38,7 +38,7 @@ Not possible offline: PDF ↔ Word/PowerPoint/Excel, HTML to PDF from a URL, AI 
 | Text (16) | Text cases, Find & replace, Sort lines, Text counter, Repeat, Remove white spaces / empty lines / duplicate lines / duplicate words / line breaks, Prefix/suffix, Number lines, Reverse text / lines / words, Add line breaks |
 | Units (13) | Length, Area, Mass, Temperature, Cooking, Time, Energy, Angle, Speed, Data, Data transfer, CSS units, Shoe size (EU, UK, US men/women, kids, Japan, Mondopoint/Korea/China, Australia, Brazil, Russia) |
 | Calculate (16) | Percentage, Average, Proportion, Aspect ratio, Fraction simplifier, Decimal to fraction, Prime number, Exponent, Factorial, Age, Time calculator, plus step-by-step working for addition (carries), subtraction (borrowing), long multiplication, long division and fractions (+ − × ÷, mixed and whole numbers) |
-| General (14) | Ruler, Morse code (beeps, flashlight or screen), SOS signal, Flashlight (strobe, brightness), QR code maker, QR scanner, Qibla, Roman numerals, Number to words (incl. lakh/crore), Compass, Text ↔ bytes, Time zones, Level, Day counter |
+| General (15) | Clean link (strips trackers like igsh, si, utm; also in the share sheet), Ruler, Morse code (beeps, flashlight or screen), SOS signal, Flashlight (strobe, brightness), QR code maker, QR scanner, Qibla, Roman numerals, Number to words (incl. lakh/crore), Compass, Text ↔ bytes, Time zones, Level, Day counter |
 | Finance (4) | Loan EMI, Investment (lump sum + SIP), Bill splitter, Discount |
 | Random (6) | Lucky wheel, Flip a coin, Yes or no, Rock paper scissors, Roll dice, Password generator (random, easy-to-type, PIN) |
 | Developer (1) | Base converter |
@@ -65,7 +65,7 @@ Saved files go to `Download/ToolX`, in the sub-folders `Video`, `Image`, `Audio`
 - Kotlin, Jetpack Compose, Material 3 (light/dark)
 - AndroidX Media3 Transformer for video and audio (hardware encoders)
 - Platform `ImageDecoder` / `Bitmap` for images, Coil for previews
-- ML Kit selfie segmentation (bundled model, on-device) for background removal; the manifest strips its INTERNET permission
+- ML Kit selfie segmentation (bundled model, on-device) for background removal; its usage-log hosts are blocked by the network security config
 - PdfBox-Android (Apache 2.0, ~3 MB) for PDF editing; the platform `PdfRenderer` for page images
 - System photo picker (images/video) and document picker (audio) for input, MediaStore for output, so the app needs no storage permissions
 - minSdk 29 (Android 10), targetSdk 35

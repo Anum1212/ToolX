@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ToolX goes online only to expand share short links (Clean link).
+  ML Kit's bundled data-transport library would also upload usage logs once the app
+  has INTERNET. These hosts get an empty trust store, so every TLS handshake to them
+  fails and nothing is sent.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">firebaselogging.googleapis.com</domain>
+        <domain includeSubdomains="true">firebaselogging-pa.googleapis.com</domain>
+        <domain includeSubdomains="true">firebase-settings.crashlytics.com</domain>
+        <domain includeSubdomains="true">play.googleapis.com</domain>
+        <domain includeSubdomains="true">app-measurement.com</domain>
+        <domain includeSubdomains="true">mlkit.googleapis.com</domain>
+        <trust-anchors />
+    </domain-config>
+</network-security-config>

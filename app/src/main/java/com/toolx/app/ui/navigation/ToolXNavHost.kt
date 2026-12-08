@@ -1,6 +1,8 @@
 package com.toolx.app.ui.navigation
 
+import android.app.Activity
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -38,9 +40,15 @@ private const val HOME = "home"
 private const val TOOL = "tool/{id}"
 private const val SETTINGS = "settings"
 
+/** [openTool] opens that tool straight away, alone on the back stack (used for shares into ToolX). */
 @Composable
-fun ToolXNavHost() {
+fun ToolXNavHost(openTool: String? = null) {
     val nav = rememberNavController()
+    val activity = LocalContext.current as? Activity
+    if (openTool != null) LaunchedEffect(Unit) {
+        ToolRegistry.find(openTool)?.let(AppSettings::recordRecent)
+        nav.navigate("tool/$openTool") { popUpTo(HOME) { inclusive = true } }
+    }
     NavHost(navController = nav, startDestination = HOME) {
         composable(HOME) {
             HomeScreen(
@@ -54,7 +62,8 @@ fun ToolXNavHost() {
         composable(SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }) }
         composable(TOOL) { entry ->
             val tool = ToolRegistry.find(entry.arguments?.getString("id"))
-            val back: () -> Unit = { nav.popBackStack() }
+            // Opened from a share, the tool is the only screen: back returns to the sharing app.
+            val back: () -> Unit = { if (nav.previousBackStackEntry == null) activity?.finish() else nav.popBackStack() }
             if (tool == null) {
                 LaunchedEffect(Unit) { back() }
             } else {
