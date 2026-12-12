@@ -6,7 +6,7 @@
 gradle --console=plain :app:testDebugUnitTest
 ```
 
-Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 143 tests in `app/src/test/`, and every expected value comes from an independent reference: SI/NIST unit definitions, standard amortization tables, and known math results.
+Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 202 tests in `app/src/test/`, and every expected value comes from an independent reference: SI/NIST unit definitions, standard amortization tables, and known math results.
 
 | Suite | Covers |
 |---|---|
@@ -22,6 +22,7 @@ Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 143 tests in `ap
 | `ShoeSizesTest` (4) | Every system round-trips; US M = UK + 1 and US W = UK + 2.5 by definition; matches a common chart row (26 cm); kids' sizes only for small feet |
 | `RecentsTest` (2) | Recent tools: newest first, no duplicates, capped at 12 |
 | `ToolVisibilityTest` (3) | Hidden categories and tools disappear from the list and from search |
+| `ToolSearchTest` (7) | Natural-language search over the real tool list: the user's examples ("remove back image", "video backward"), 24 everyday phrasings and their expected top tool, typos ("revrese", "backgrund"), filler and unknown words ignored, every known word still required, synonyms matching whole words only, stemming and typo distance |
 | `PdfOpsTest` (11) | Page ranges (incl. open-ended and invalid), split groups, page labels, visual↔PDF coordinates for every /Rotate, crop mapping, anchors, content bounds (auto-trim), image page layout, downscale targets, text → Markdown |
 | `MaskOpsTest` (14) | Mask alpha ramp, head finding (step shoulders, gradually sloping shoulders, a stray blob above the head), passport crop proportions and clamping, box mean, guided filter removing a 6 px overshoot (including navy vs dark red with equal brightness), bilinear resampling, 300 dpi sizes, print-sheet grid, hex colours |
 | `LinkCleanerTest` (19) | Real share links from Instagram (igsh, carousel index kept), YouTube (si, t kept), Spotify, TikTok, Google Maps (g_ep), X and Amazon (/ref= path); utm and click ids anywhere; unknown parameters kept unless "Remove all"; kept parameters not re-encoded; Google and Facebook redirect unwrapping; short-link flags; several links inside shared text, with trailing punctuation and brackets; short-link detection on plain strings; redirect Location resolving (absolute and relative); requests always https

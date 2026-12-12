@@ -15,7 +15,7 @@ Personal-use Android toolbox for video and image tasks. README.md covers the too
   - **Edit tags** uses jaudiotagger 3.0.1 (`TagOptionSingleton.isAndroid = true`) on a cache copy and saves a tagged copy; the original is never touched.
   - Still impossible: MP3 output (Android has no MP3 encoder) and MKV/AVI output. Revisit FFmpeg only if those matter; `ffmpeg-kit` was retired in 2025.
 - **Audio input** uses the document picker (`OpenDocument`, `audio/*`), because the photo picker can't show audio. Read access is kept with `takePersistableUriPermission`. Audio output is AAC in `.m4a` (Convert audio can pick WAV/FLAC/Opus), saved to `Download/ToolX/Audio`.
-- **Search** matches every typed word anywhere in title, description, keywords or category name ("reverse video" → Video › Reverse video), title matches first.
+- **Search** (`tools/ToolSearch.kt`, natural language since 2026-12-13: the user wanted "remove back image" → Remove background and "video backward" → Reverse video). Each typed word is stemmed and matched against title, keywords, category and description: exactly, as the start of a word ("back" → background), through a synonym group (photo = image = picture, backward = reverse, shrink = compress, join = merge…), or with one typo for words of 5+ letters. Filler words ("how to", "my") are dropped, and so is a word that matches no tool at all, so one odd word never empties the list; every remaining word must match ("trim pdf" still finds only Crop PDF, via its "trim" keyword). Ranking: title > keywords = category > description, and the word as typed beats a synonym or typo. Synonyms match whole words only, or "photo" → "pic" would find "pick". New synonym groups go in `GROUPS`; avoid words whose stem collides with tool text ("tracking" stems to "track", which matched "audio track").
 - **No DI framework** (no Hilt). Keep it simple.
 - **Everyday tools** follow Tooly's catalogue: Text, Units, Calculate, General, Finance, Random and Developer categories.
   - Each family is a `ToolModule` object (`tools/<family>/…Tools.kt`) that owns its `Tool` entries and its screens map. `ToolRegistry.modules` lists them, and `ToolXNavHost` falls through to `ToolRegistry.moduleScreen(id)`.
@@ -140,7 +140,7 @@ adb shell content call --method scan_volume --uri content://media --arg external
     - The Ruler has no calibration slider (removed 2026-11-22 at the user's request, as other ruler apps have none). It uses the panel's `ydpi`, falling back to `densityDpi` when `ydpi` looks bogus.
   - Former "Soon" tools (2026-11-21): Video Reverse, Video to GIF, Convert video, Add music, Watermark video; Audio Convert, Reverse, Noise reduction, Edit tags; Image Round corners, Color picker, Watermark. No tool shows "Soon" any more. All were export-tested (TESTING.md).
 - **Tests:** see `TESTING.md`.
-  - 195 JVM unit tests (`gradle :app:testDebugUnitTest`) cover the pure logic.
+  - 202 JVM unit tests (`gradle :app:testDebugUnitTest`) cover the pure logic.
   - The calc/finance helpers are `internal` top-level functions (`averageStats`, `emi`, `loanSchedule`, `futureValue`, `factorize`, …) so tests can reach them. Keep new logic out of composables, and add a test with an independently known expected value.
   - On the emulator, sensors can be faked with `adb emu sensor set acceleration x:y:z` and `adb emu sensor set magnetic-field x:y:z`.
 - **Export-tested on the emulator (2026-11-21):**

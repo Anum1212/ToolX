@@ -34,7 +34,7 @@ class ToolVisibilityTest {
         // "trim video": title + category. Word order and case don't matter.
         assertEquals(listOf("c"), ToolRegistry.search("trim video", null, tools = tools).map { it.id })
         assertEquals(listOf("c"), ToolRegistry.search("Video  TRIM", null, tools = tools).map { it.id })
-        // Every word must match somewhere.
+        // Every word must match somewhere (both words are known, but no tool has both).
         assertTrue(ToolRegistry.search("trim pdf", null, tools = tools).isEmpty())
         // Title matches rank first: "pages" is only in Split's description, "pdf" in both titles.
         assertEquals(listOf("a", "b"), ToolRegistry.search("pdf", null, tools = tools).map { it.id })

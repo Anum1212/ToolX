@@ -153,20 +153,11 @@ object ToolRegistry {
         hiddenTools: Set<String> = emptySet(),
         tools: List<Tool> = all,
     ): List<Tool> {
-        // Every word must appear somewhere (title, description, keywords or category), so
-        // "reverse video" finds Video › Reverse. Tools whose title matches come first.
-        val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
         val visible = tools.filter { tool ->
             tool.category.name !in hiddenCategories && tool.id !in hiddenTools &&
                 (category == null || tool.category == category)
         }
-        if (words.isEmpty()) return visible
-        return visible.filter { tool ->
-            val text = buildString {
-                append(tool.title).append(' ').append(tool.description).append(' ').append(tool.category.title)
-                tool.keywords.forEach { append(' ').append(it) }
-            }.lowercase()
-            words.all { it in text }
-        }.sortedBy { tool -> words.count { it !in tool.title.lowercase() } }
+        // Natural-language matching (synonyms, word starts, typos): see ToolSearch.
+        return if (query.isBlank()) visible else ToolSearch.rank(query, visible)
     }
 }
