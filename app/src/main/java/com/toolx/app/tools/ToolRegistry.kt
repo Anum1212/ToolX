@@ -112,7 +112,7 @@ object ToolRegistry {
         Tool(ToolIds.VIDEO_REVERSE, "Reverse video", "Play a video backwards", Icons.Rounded.FastRewind, ToolCategory.VIDEO, available = true, keywords = listOf("rewind", "backwards")),
         Tool(ToolIds.VIDEO_TO_GIF, "Video to GIF", "Turn a clip into an animated GIF", Icons.Rounded.Gif, ToolCategory.VIDEO, available = true, keywords = listOf("animation")),
         Tool(ToolIds.VIDEO_CONVERT, "Convert video", "Change container or codec", Icons.Rounded.VideoSettings, ToolCategory.VIDEO, available = true, keywords = listOf("mp4", "mkv", "mov", "format")),
-        Tool(ToolIds.VIDEO_ADD_MUSIC, "Add music", "Put a soundtrack under a video", Icons.Rounded.LibraryMusic, ToolCategory.VIDEO, available = true, keywords = listOf("song", "soundtrack")),
+        Tool(ToolIds.VIDEO_ADD_MUSIC, "Add music", "Mix songs and sounds into a video, each where you want it", Icons.Rounded.LibraryMusic, ToolCategory.VIDEO, available = true, keywords = listOf("song", "soundtrack", "background music", "bgm", "mix", "multitrack", "sound effect")),
         Tool(ToolIds.VIDEO_WATERMARK, "Watermark video", "Stamp text or a logo on a video", Icons.AutoMirrored.Rounded.BrandingWatermark, ToolCategory.VIDEO, available = true, keywords = listOf("logo", "text")),
 
         // ---- Audio ----

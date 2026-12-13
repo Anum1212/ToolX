@@ -48,14 +48,16 @@ internal object AudioCodec {
 
     fun available(): List<Format> = Format.entries.filter { it.codec == null || canEncode(it.codec) }
 
-    /** Decodes the first audio track (up to [maxMs]). */
-    suspend fun decode(context: Context, uri: Uri, maxMs: Long = MAX_MS, onProgress: (Float) -> Unit = {}): Pcm = withContext(Dispatchers.IO) {
+    /** Decodes the first audio track: [maxMs] of it, starting [startMs] in. */
+    suspend fun decode(context: Context, uri: Uri, maxMs: Long = MAX_MS, startMs: Long = 0L, onProgress: (Float) -> Unit = {}): Pcm = withContext(Dispatchers.IO) {
         val ex = MediaExtractor()
         ex.setDataSource(context, uri, null)
         try {
             val track = (0 until ex.trackCount).firstOrNull { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
                 ?: error("No audio track found")
             ex.selectTrack(track)
+            val startUs = startMs * 1000
+            if (startUs > 0) ex.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val format = ex.getTrackFormat(track)
             val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
             val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
@@ -76,12 +78,12 @@ internal object AudioCodec {
                         if (i >= 0) {
                             val buf = codec.getInputBuffer(i)!!
                             val n = ex.readSampleData(buf, 0)
-                            if (n < 0 || ex.sampleTime > maxMs * 1000) {
+                            if (n < 0 || ex.sampleTime > startUs + maxMs * 1000) {
                                 codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                                 inputDone = true
                             } else {
                                 codec.queueInputBuffer(i, 0, n, ex.sampleTime, 0)
-                                if (durationUs > 0) onProgress((ex.sampleTime.toFloat() / minOf(durationUs, maxMs * 1000)).coerceIn(0f, 1f))
+                                if (durationUs > 0) onProgress(((ex.sampleTime - startUs).toFloat() / minOf(durationUs - startUs, maxMs * 1000).coerceAtLeast(1)).coerceIn(0f, 1f))
                                 ex.advance()
                             }
                         }
@@ -96,11 +98,15 @@ internal object AudioCodec {
                         else -> if (o >= 0) {
                             val buf = codec.getOutputBuffer(o)!!.order(ByteOrder.nativeOrder())
                             buf.position(info.offset); buf.limit(info.offset + info.size)
+                            // After a seek, the first buffers can start before startMs: drop those samples.
+                            val skip = if (info.presentationTimeUs < startUs) ((startUs - info.presentationTimeUs) * rate / 1_000_000).toInt() * channels else 0
                             if (float) {
                                 val fb = buf.asFloatBuffer()
+                                fb.position(minOf(skip, fb.limit()))
                                 while (fb.hasRemaining()) out.add((fb.get().coerceIn(-1f, 1f) * 32767).toInt().toShort())
                             } else {
                                 val sb = buf.asShortBuffer()
+                                sb.position(minOf(skip, sb.limit()))
                                 while (sb.hasRemaining()) out.add(sb.get())
                             }
                             codec.releaseOutputBuffer(o, false)
@@ -111,7 +117,9 @@ internal object AudioCodec {
             } finally {
                 codec.stop(); codec.release()
             }
-            Pcm(rate, channels, out.toArray())
+            val all = out.toArray()
+            val keep = minOf(all.size.toLong(), maxMs * rate / 1000 * channels).toInt()
+            Pcm(rate, channels, if (keep < all.size) all.copyOf(keep) else all)
         } finally {
             ex.release()
         }

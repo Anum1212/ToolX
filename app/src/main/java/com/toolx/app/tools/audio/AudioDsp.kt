@@ -29,6 +29,23 @@ internal object AudioDsp {
         return Pcm(p.sampleRate, c, out)
     }
 
+    /** Two channels: mono is copied to both, more than two are folded (even channels left, odd right). */
+    fun toStereo(p: Pcm): Pcm {
+        val c = p.channels
+        if (c == 2) return p
+        val out = ShortArray(p.frames * 2)
+        for (f in 0 until p.frames) {
+            if (c == 1) {
+                out[f * 2] = p.samples[f]; out[f * 2 + 1] = p.samples[f]
+            } else {
+                var l = 0; var r = 0
+                for (ch in 0 until c) { if (ch % 2 == 0) l += p.samples[f * c + ch] else r += p.samples[f * c + ch] }
+                out[f * 2] = (l / ((c + 1) / 2)).toShort(); out[f * 2 + 1] = (r / (c / 2)).toShort()
+            }
+        }
+        return Pcm(p.sampleRate, 2, out)
+    }
+
     /** Linear-interpolation resampling to [rate] (used for Opus, which needs 48 kHz). */
     fun resample(p: Pcm, rate: Int): Pcm {
         if (rate == p.sampleRate) return p

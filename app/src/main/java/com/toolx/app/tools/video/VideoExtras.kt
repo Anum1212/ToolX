@@ -36,9 +36,7 @@ import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.effect.TextureOverlay
 import androidx.media3.common.Effect
-import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
-import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.EncoderUtil
 import androidx.media3.transformer.Effects
 import com.google.common.collect.ImmutableList
@@ -50,14 +48,11 @@ import com.toolx.app.tools.Tool
 import com.toolx.app.tools.image.ImageEngine
 import com.toolx.app.tools.image.ImageExtrasEngine
 import com.toolx.app.tools.image.ImageOps
-import com.toolx.app.ui.common.AudioPreview
 import com.toolx.app.ui.common.Note
 import com.toolx.app.ui.common.OptionChips
 import com.toolx.app.ui.common.PickType
 import com.toolx.app.ui.common.SectionLabel
 import com.toolx.app.ui.common.TextInput
-import com.toolx.app.ui.common.ToggleChip
-import com.toolx.app.ui.common.rememberDisplayName
 import com.toolx.app.ui.common.rememberMediaPicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -91,33 +86,6 @@ internal object VideoExtrasEngine {
         val edited = EditedMediaItem.Builder(MediaItem.fromUri(uri)).setEffects(Effects(listOf(), effects)).build()
         val file = MediaExport.run(context, MediaExport.single(edited), "mp4", onProgress = onProgress)
         return MediaExport.saveAndCleanup(context, file, MediaSaver.fileName("watermarked", "mp4"), MimeTypes.VIDEO_MP4, MediaKind.VIDEO)
-    }
-
-    /**
-     * Mixes [music] under the video. [originalGain] 0 removes the original sound. With [loop],
-     * a short song repeats to fill the video; a long one is always cut at the video's end.
-     */
-    suspend fun addMusic(
-        context: Context, video: Uri, music: Uri, durationMs: Long,
-        musicGain: Float, originalGain: Float, loop: Boolean, onProgress: (Float) -> Unit,
-    ): SavedMedia {
-        val videoItem = EditedMediaItem.Builder(MediaItem.fromUri(video))
-            .setRemoveAudio(originalGain <= 0f)
-            .setEffects(Effects(if (originalGain > 0f && originalGain != 1f) listOf(MediaExport.gainProcessor(originalGain)) else listOf(), listOf()))
-            .build()
-        val musicMedia = MediaItem.Builder().setUri(music)
-            .setClippingConfiguration(MediaItem.ClippingConfiguration.Builder().setEndPositionMs(durationMs).build())
-            .build()
-        val musicItem = EditedMediaItem.Builder(musicMedia)
-            .setRemoveVideo(true)
-            .setEffects(Effects(listOf(MediaExport.gainProcessor(musicGain)), listOf()))
-            .build()
-        val composition = Composition.Builder(
-            EditedMediaItemSequence.Builder(listOf(videoItem)).build(),
-            EditedMediaItemSequence.Builder(listOf(musicItem)).setIsLooping(loop).build(),
-        ).build()
-        val file = MediaExport.run(context, composition, "mp4", onProgress = onProgress)
-        return MediaExport.saveAndCleanup(context, file, MediaSaver.fileName("music", "mp4"), MimeTypes.VIDEO_MP4, MediaKind.VIDEO)
     }
 
     enum class Codec(val label: String, val mime: String, val note: String) {
@@ -240,40 +208,6 @@ fun VideoWatermarkScreen(tool: Tool, onBack: () -> Unit) {
     )
 }
 
-@Composable
-fun VideoAddMusicScreen(tool: Tool, onBack: () -> Unit) {
-    var music by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var musicVol by rememberSaveable { mutableFloatStateOf(1f) }
-    var originalVol by rememberSaveable { mutableFloatStateOf(0.3f) }
-    var loop by rememberSaveable { mutableStateOf(true) }
-    val pickMusic = rememberMediaPicker(PickType.AUDIO) { music = it }
-
-    VideoToolFrame(
-        tool, onBack, exportLabel = "Add music",
-        canExport = { music != null && (it?.durationMs ?: 0) > 0 },
-        options = { _, _ ->
-            SectionLabel("Music")
-            val m = music
-            if (m == null) {
-                OutlinedButton(onClick = pickMusic) { Text("Choose a song") }
-            } else {
-                Text(rememberDisplayName(m) ?: "Song", maxLines = 2)
-                AudioPreview(m)
-                OutlinedButton(onClick = pickMusic) { Text("Change song") }
-            }
-            SectionLabel("Music volume: ${(musicVol * 100).roundToInt()}%")
-            Slider(musicVol, { musicVol = it }, valueRange = 0f..2f, modifier = Modifier.fillMaxWidth().systemGestureExclusion())
-            SectionLabel("Original sound: " + if (originalVol <= 0.01f) "off" else "${(originalVol * 100).roundToInt()}%")
-            Slider(originalVol, { originalVol = it }, valueRange = 0f..1.5f, modifier = Modifier.fillMaxWidth().systemGestureExclusion())
-            ToggleChip("Repeat the song if it's shorter than the video", loop) { loop = it }
-            Note("A longer song is cut where the video ends.")
-        },
-        task = { ctx, uri, meta, progress ->
-            val m = music ?: error("Choose a song first")
-            listOf(VideoExtrasEngine.addMusic(ctx, uri, m, meta?.durationMs ?: 0L, musicVol, if (originalVol <= 0.01f) 0f else originalVol, loop, progress))
-        },
-    )
-}
 
 @Composable
 fun VideoReverseScreen(tool: Tool, onBack: () -> Unit) {
