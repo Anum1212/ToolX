@@ -15,9 +15,11 @@ sealed interface Term {
 
 typealias Chain = List<Term>
 
-data class FracStep(val title: String, val chains: List<Chain> = emptyList())
+/** One numbered step: a sentence, plain working lines (e.g. "72 = 2 × 2 × 2 × 3 × 3") and stacked equation chains. */
+data class FracStep(val title: String, val chains: List<Chain> = emptyList(), val lines: List<String> = emptyList())
 
-data class FracSolution(val steps: List<FracStep>, val answer: Chain, val extra: List<Pair<String, String>>)
+/** [longValue]: an exact answer too long to show in the answer line (e.g. a big power). */
+data class FracSolution(val steps: List<FracStep>, val answer: Chain, val extra: List<Pair<String, String>>, val longValue: String? = null)
 
 enum class FracOp(val symbol: String, val label: String) {
     ADD("+", "Add"), SUBTRACT("−", "Subtract"), MULTIPLY("×", "Multiply"), DIVIDE("÷", "Divide"),

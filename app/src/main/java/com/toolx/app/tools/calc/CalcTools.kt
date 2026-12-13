@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Iso
 import androidx.compose.material.icons.rounded.Percent
 import androidx.compose.material.icons.rounded.Pin
 import androidx.compose.material.icons.rounded.Tag
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -72,13 +73,11 @@ object CalcTools : ToolModule {
         t("calc_average", "Average", "Mean, median, mode and more", Icons.Rounded.Functions, "mean", "median", "mode", "statistics"),
         t("calc_proportion", "Proportion", "Rule of three: a is to b as c is to ?", Icons.AutoMirrored.Rounded.CompareArrows, "ratio", "rule of three", "proportional"),
         t("calc_aspect", "Aspect ratio", "Simplify ratios, resize keeping shape", Icons.Rounded.AspectRatio, "16:9", "resolution", "ratio"),
-        t("calc_fraction", "Fraction simplifier", "Reduce fractions, mixed numbers", Icons.Rounded.Iso, "simplify", "reduce", "fraction"),
-        t("calc_decimal_fraction", "Decimal to fraction", "0.75 → 3/4", Icons.Rounded.Exposure, "fraction", "convert"),
         t("calc_prime", "Prime number", "Prime check and factorization", Icons.Rounded.Pin, "prime", "factor", "divisors"),
-        t("calc_exponent", "Exponent", "Powers and roots", Icons.Rounded.Calculate, "power", "root", "square", "cube"),
         t("calc_factorial", "Factorial", "n! with exact digits", Icons.Rounded.Tag, "factorial", "permutation"),
         t("calc_age", "Age calculator", "Exact age and next birthday", Icons.Rounded.Cake, "birthday", "age", "born"),
         t("calc_time", "Time calculator", "Add durations or time between clocks", Icons.Rounded.HourglassBottom, "hours", "minutes", "duration", "clock"),
+        t("calc_clock_minutes", "Clock time ↔ minutes", "9:30 AM = 570 minutes after midnight, and back", Icons.Rounded.Schedule, "minutes", "hours", "clock", "time", "midnight", "am", "pm", "convert", "24 hour", "military time"),
     )
 
     override val screens: Map<String, ToolScreenFn> = mapOf(
@@ -86,13 +85,11 @@ object CalcTools : ToolModule {
         "calc_average" to { tool, back -> AverageScreen(tool, back) },
         "calc_proportion" to { tool, back -> ProportionScreen(tool, back) },
         "calc_aspect" to { tool, back -> AspectScreen(tool, back) },
-        "calc_fraction" to { tool, back -> FractionScreen(tool, back) },
-        "calc_decimal_fraction" to { tool, back -> DecimalFractionScreen(tool, back) },
         "calc_prime" to { tool, back -> PrimeScreen(tool, back) },
-        "calc_exponent" to { tool, back -> ExponentScreen(tool, back) },
         "calc_factorial" to { tool, back -> FactorialScreen(tool, back) },
         "calc_age" to { tool, back -> AgeScreen(tool, back) },
         "calc_time" to { tool, back -> TimeCalcScreen(tool, back) },
+        "calc_clock_minutes" to { tool, back -> ClockMinutesScreen(tool, back) },
     )
 }
 
@@ -255,28 +252,6 @@ internal fun fractionRows(num: BigInteger, den: BigInteger): List<Pair<String, S
     return listOf("Simplified" to "$n/$d", "Mixed number" to mixed, "Decimal" to dec, "Percent" to fmt(dec.toDouble() * 100) + "%")
 }
 
-@Composable
-private fun FractionScreen(tool: Tool, onBack: () -> Unit) {
-    var n by rememberSaveable { mutableStateOf("") }
-    var d by rememberSaveable { mutableStateOf("") }
-    ToolScaffold(tool.title, onBack) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumberField(n, { n = it }, "Numerator", Modifier.weight(1f), integerOnly = true)
-            NumberField(d, { d = it }, "Denominator", Modifier.weight(1f), integerOnly = true)
-        }
-        val num = n.toBigIntegerOrNull(); val den = d.toBigIntegerOrNull()
-        when {
-            num == null || den == null -> Unit
-            den.signum() == 0 -> Note("The denominator can't be 0.", error = true)
-            else -> {
-                val rows = fractionRows(num, den)
-                BigResult(rows[0].second, "$num/$den =")
-                ResultCard(rows.drop(1))
-            }
-        }
-    }
-}
-
 /** Best rational approximation with denominator ≤ [maxDen], via continued fractions. */
 internal fun approximate(x: Double, maxDen: Long): Pair<Long, Long> {
     var h0 = 0L; var h1 = 1L; var k0 = 1L; var k1 = 0L
@@ -291,25 +266,6 @@ internal fun approximate(x: Double, maxDen: Long): Pair<Long, Long> {
         v = 1 / frac
     }
     return h1 to k1
-}
-
-@Composable
-private fun DecimalFractionScreen(tool: Tool, onBack: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf("0.75") }
-    ToolScaffold(tool.title, onBack) {
-        NumberField(text, { text = it }, "Decimal")
-        val bd = text.trim().toBigDecimalOrNull()
-        if (bd != null) {
-            val scale = bd.scale().coerceAtLeast(0)
-            val num = bd.movePointRight(scale).toBigInteger()
-            val den = BigInteger.TEN.pow(scale)
-            val rows = fractionRows(num, den)
-            BigResult(rows[0].second, "Exact fraction")
-            val (an, ad) = approximate(bd.toDouble(), 1000)
-            ResultCard(listOf(rows[1], "Closest simple fraction (≤ 1000)" to "$an/$ad", rows[3]))
-            Note("For repeating decimals like 0.333…, use the closest simple fraction.")
-        }
-    }
 }
 
 // ---------- Prime ----------
@@ -358,40 +314,8 @@ private fun PrimeScreen(tool: Tool, onBack: () -> Unit) {
     }
 }
 
-// ---------- Exponent ----------
-
 @Composable
-private fun ExponentScreen(tool: Tool, onBack: () -> Unit) {
-    var root by rememberSaveable { mutableStateOf(false) }
-    var a by rememberSaveable { mutableStateOf("2") }
-    var b by rememberSaveable { mutableStateOf("10") }
-    ToolScaffold(tool.title, onBack) {
-        OptionChips(listOf(false, true), root, label = { if (it) "Root  ⁿ√x" else "Power  xⁿ" }) { root = it }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            NumberField(a, { a = it }, if (root) "Number (x)" else "Base (x)", Modifier.weight(1f))
-            NumberField(b, { b = it }, if (root) "Root (n)" else "Exponent (n)", Modifier.weight(1f))
-        }
-        val x = parseNum(a); val n = parseNum(b)
-        if (x != null && n != null) {
-            if (root) {
-                val r = if (x < 0 && n % 2 == 1.0) -abs(x).pow(1 / n) else x.pow(1 / n)
-                BigResult(fmt(r), "${fmt(n)}√${fmt(x)} =")
-            } else {
-                BigResult(fmt(x.pow(n)), "${fmt(x)}^${fmt(n)} =")
-                // Exact integer power when it's small enough to show.
-                val bx = a.trim().toBigIntegerOrNull(); val bn = b.trim().toIntOrNull()
-                if (bx != null && bn != null && bn in 0..5000 && bx.abs().bitLength().toLong() * bn < 200_000) {
-                    val exact = bx.pow(bn).toString()
-                    ResultCard(listOf("Digits" to exact.trimStart('-').length.toString()))
-                    LongNumber(exact)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LongNumber(value: String) {
+internal fun LongNumber(value: String) {
     SelectionContainer(Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState())) {
         Text(value, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
     }
@@ -512,4 +436,56 @@ private fun TimeCalcScreen(tool: Tool, onBack: () -> Unit) {
             }
         }
     }
+}
+
+// ---------- Clock time ↔ minutes ----------
+
+@Composable
+private fun ClockMinutesScreen(tool: Tool, onBack: () -> Unit) {
+    var toMinutes by rememberSaveable { mutableStateOf(true) }
+    var time by rememberSaveable { mutableStateOf("9am") }
+    var minutes by rememberSaveable { mutableStateOf("570") }
+    ToolScaffold(tool.title, onBack) {
+        OptionChips(listOf(true, false), toMinutes, label = { if (it) "Clock time → minutes" else "Minutes → clock time" }) { toMinutes = it }
+        if (toMinutes) {
+            com.toolx.app.ui.common.TextInput(time, { time = it.take(12) }, "Time, e.g. 9am, 9:30 pm or 21:15")
+            OptionChips(listOf("6am", "9am", "12pm", "5:30pm", "11:45pm"), "", label = { it }) { time = it }
+            val r = ClockMinutes.toMinutes(time)
+            if (r == null) {
+                if (time.isNotBlank()) Note("Try 9am, 9:30 pm, 12 AM, noon, or 24-hour times like 21:15.", error = true)
+            } else {
+                BigResult("%,d minutes".format(r.minutes), "${r.label12} is this long after midnight")
+                ResultCard(
+                    listOf(
+                        "Hours after midnight" to fmt(r.minutes / 60.0),
+                        "Seconds after midnight" to "%,d".format(r.minutes * 60),
+                        "Minutes until midnight" to "%,d".format(ClockMinutes.DAY - r.minutes),
+                        "24-hour time" to if (r.minutes == ClockMinutes.DAY) "24:00" else r.label24,
+                    ),
+                )
+                ClockSteps(r.steps)
+            }
+        } else {
+            NumberField(minutes, { minutes = it.take(9) }, "Minutes after midnight", integerOnly = true, allowNegative = false)
+            val r = minutes.toLongOrNull()?.let { ClockMinutes.toClock(it) }
+            if (r != null) {
+                val later = when (r.days) { 0L -> ""; 1L -> " the next day"; else -> ", ${r.days} days later" }
+                BigResult(r.label12, "%,d minutes after midnight is".format(r.minutes) + later.ifEmpty { "" })
+                ResultCard(
+                    listOfNotNull(
+                        "24-hour time" to r.label24,
+                        "Hours and minutes" to "${r.minutes / 60} h ${r.minutes % 60} min",
+                        if (r.days > 0) "Days" to r.days.toString() else null,
+                    ),
+                )
+                ClockSteps(r.steps)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClockSteps(steps: List<String>) {
+    SectionLabel("Steps")
+    steps.forEachIndexed { i, s -> Text("${i + 1}. $s", style = MaterialTheme.typography.bodyLarge) }
 }

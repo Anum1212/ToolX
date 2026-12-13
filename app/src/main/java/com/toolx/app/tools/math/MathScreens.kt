@@ -25,6 +25,8 @@ import androidx.compose.material.icons.rounded.Add as PlusIcon
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Percent
+import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Exposure
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -76,8 +78,12 @@ object MathTools : ToolModule {
         t("math_add", "Addition with steps", "Column addition with carries", Icons.Rounded.PlusIcon, "add", "sum", "plus", "carry", "column"),
         t("math_subtract", "Subtraction with steps", "Column subtraction with borrowing", Icons.Rounded.Remove, "subtract", "minus", "borrow", "difference", "column"),
         t("math_multiply", "Long multiplication", "Partial products and carries", Icons.Rounded.Clear, "multiply", "times", "product", "carry"),
-        t("math_divide", "Long division", "Quotient, remainder and decimals", Icons.Rounded.Percent, "divide", "division", "quotient", "remainder", "bus stop"),
+        t("math_divide", "Division with steps", "Long division: quotient, remainder and decimals", Icons.Rounded.Percent, "divide", "division", "long division", "long", "long work", "quotient", "remainder", "bus stop"),
         t("math_fractions", "Fractions with steps", "Add, subtract, multiply, divide fractions", Icons.Rounded.Iso, "fraction", "mixed number", "lcd", "reciprocal", "whole"),
+        // These three kept their old ids (calc_…) from before they showed steps, so Recent and hidden-tool settings still match.
+        t("calc_fraction", "Fraction simplifier with steps", "Reduce a fraction using its GCF", Icons.Rounded.Iso, "simplify", "reduce", "fraction", "lowest terms", "gcf", "gcd", "hcf", "mixed number"),
+        t("calc_decimal_fraction", "Decimal to fraction with steps", "0.75 = 3/4, even repeating decimals", Icons.Rounded.Exposure, "fraction", "convert", "decimal", "repeating", "recurring"),
+        t("calc_exponent", "Exponents with steps", "Powers and roots, worked out", Icons.Rounded.Calculate, "power", "exponent", "root", "square", "cube", "square root", "radical", "index", "indices", "power of a number"),
     )
 
     override val screens: Map<String, ToolScreenFn> = mapOf(
@@ -86,6 +92,9 @@ object MathTools : ToolModule {
         "math_multiply" to { tool, back -> MultiplyScreen(tool, back) },
         "math_divide" to { tool, back -> DivideScreen(tool, back) },
         "math_fractions" to { tool, back -> FractionStepsScreen(tool, back) },
+        "calc_fraction" to { tool, back -> SimplifyScreen(tool, back) },
+        "calc_decimal_fraction" to { tool, back -> DecimalToFractionScreen(tool, back) },
+        "calc_exponent" to { tool, back -> ExponentStepsScreen(tool, back) },
     )
 }
 
@@ -356,25 +365,119 @@ private fun FractionStepsScreen(tool: Tool, onBack: () -> Unit) {
                 if (s == null) {
                     Note("You can't divide by zero.", error = true)
                 } else {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text("Answer", style = MaterialTheme.typography.labelMedium)
-                            ChainView(s.answer)
-                        }
-                    }
-                    ResultCard(s.extra)
-                    SectionLabel("Steps")
-                    s.steps.forEachIndexed { i, step ->
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("${i + 1}. ${step.title}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                step.chains.forEach { chain ->
-                                    Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { ChainView(chain) }
-                                }
-                            }
-                        }
-                    }
+                    StepsView(s)
                 }
+            }
+        }
+    }
+}
+
+/** Answer card, extra rows, then numbered step cards with working lines and stacked equations. */
+@Composable
+private fun StepsView(s: FracSolution) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Answer", style = MaterialTheme.typography.labelMedium)
+            Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { ChainView(s.answer) }
+        }
+    }
+    ResultCard(s.extra)
+    s.longValue?.let { com.toolx.app.tools.calc.LongNumber(it) }
+    SectionLabel("Steps")
+    s.steps.forEachIndexed { i, step ->
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("${i + 1}. ${step.title}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                step.lines.forEach { line ->
+                    Text(line, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.horizontalScroll(rememberScrollState()))
+                }
+                step.chains.forEach { chain ->
+                    Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) { ChainView(chain) }
+                }
+            }
+        }
+    }
+}
+
+// ---------- fraction simplifier, decimal to fraction, exponents ----------
+
+@Composable
+private fun SimplifyScreen(tool: Tool, onBack: () -> Unit) {
+    var n by rememberSaveable { mutableStateOf("48") }
+    var d by rememberSaveable { mutableStateOf("36") }
+    ToolScaffold(tool.title, onBack) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            NumberField(n, { n = it.take(MAX_DIGITS) }, "Top (numerator)", Modifier.weight(1f), integerOnly = true)
+            NumberField(d, { d = it.take(MAX_DIGITS) }, "Bottom (denominator)", Modifier.weight(1f), integerOnly = true)
+        }
+        val num = n.toBigIntegerOrNull()
+        val den = d.toBigIntegerOrNull()
+        when {
+            num == null || den == null -> Unit
+            den.signum() == 0 -> Note("The bottom can't be 0.", error = true)
+            else -> MoreSteps.simplify(num, den)?.let { StepsView(it) }
+        }
+    }
+}
+
+@Composable
+private fun DecimalToFractionScreen(tool: Tool, onBack: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("0.75") }
+    ToolScaffold(tool.title, onBack) {
+        TextInput(text, { v -> text = v.filter { it.isDigit() || it in ".,-()" }.take(MAX_DIGITS) }, "Decimal, e.g. 0.75 or 0.(3)")
+        Note("For a repeating decimal, put the repeating part in brackets: 0.333… is 0.(3), and 0.1666… is 0.1(6).")
+        val d = MoreSteps.parseDecimal(text)
+        if (d == null) {
+            if (text.isNotBlank()) Note("Use a number like 0.75, -2.5 or 0.1(6).", error = true)
+        } else {
+            val s = MoreSteps.decimalToFraction(d)
+            StepsView(s)
+            // A long typed decimal is often a rounded repeating one (0.333333): offer the simple fraction it's close to.
+            if (d.repeat.isEmpty() && d.frac.length >= 4) {
+                val value = text.replace(',', '.').toDouble()
+                val (an, ad) = com.toolx.app.tools.calc.approximate(value, 1000)
+                if (ad > 1 && "${an}/${ad}" != s.extra.first().second) {
+                    Note("Close to $an/$ad (the nearest fraction with a bottom up to 1,000). If the digits repeat forever, type them in brackets for the exact fraction.")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExponentStepsScreen(tool: Tool, onBack: () -> Unit) {
+    var root by rememberSaveable { mutableStateOf(false) }
+    var a by rememberSaveable { mutableStateOf("2") }
+    var b by rememberSaveable { mutableStateOf("5") }
+    var x by rememberSaveable { mutableStateOf("72") }
+    var n by rememberSaveable { mutableIntStateOf(2) }
+    ToolScaffold(tool.title, onBack) {
+        OptionChips(listOf(false, true), root, label = { if (it) "Root  ⁿ√x" else "Power  xⁿ" }) { root = it }
+        if (!root) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextInput(a, { a = it.take(MAX_DIGITS) }, "Base (x)", Modifier.weight(1f))
+                TextInput(b, { b = it.take(12) }, "Exponent (n)", Modifier.weight(1f))
+            }
+            Note("The base can be a whole number, a decimal (1.5) or a fraction (2/3). The exponent can be negative (-2) or a fraction (1/2).")
+            val base = MoreSteps.parseNum(a)
+            val exp = MoreSteps.parseExponent(b)
+            when {
+                a.isBlank() || b.isBlank() -> Unit
+                base == null -> Note("Base: use a number like 3, -1.5 or 2/3.", error = true)
+                exp == null -> Note("Exponent: use a number like 4, -2 or 1/2.", error = true)
+                else -> {
+                    val s = MoreSteps.power(a, base, exp)
+                    if (s == null) Note("There's no real answer: 0 can't have a negative power, and a negative number has no real even root.", error = true)
+                    else StepsView(s)
+                }
+            }
+        } else {
+            NumberField(x, { x = it.take(MAX_DIGITS) }, "Number under the root (x)", integerOnly = true)
+            SectionLabel("Which root")
+            OptionChips(listOf(2, 3, 4, 5), n, label = { "${MoreSteps.rootSymbol(it)}  ${MoreSteps.ordinal(it)}" }) { n = it }
+            x.toBigIntegerOrNull()?.let { v ->
+                val s = MoreSteps.root(v, n)
+                if (s == null) Note("A negative number has no real ${MoreSteps.ordinal(n)} root.", error = true) else StepsView(s)
             }
         }
     }

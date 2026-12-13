@@ -42,6 +42,14 @@ class ToolSearchTest {
             "lock pdf" to "Protect PDF",
             "torch" to "Flashlight",
             "count words" to "Text counter",
+            "long division" to "Division with steps",
+            "long work divide" to "Division with steps",
+            "9am to minutes" to "Clock time ↔ minutes",
+            "minutes to clock time" to "Clock time ↔ minutes",
+            "simplify fraction" to "Fraction simplifier with steps",
+            "square root" to "Exponents with steps",
+            "power of a number" to "Exponents with steps",
+            "decimal to fraction" to "Decimal to fraction with steps",
         ).forEach { (query, expected) -> assertEquals(query, expected, top(query)) }
     }
 

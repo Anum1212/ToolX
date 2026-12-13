@@ -6,7 +6,7 @@
 gradle --console=plain :app:testDebugUnitTest
 ```
 
-Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 202 tests in `app/src/test/`, and every expected value comes from an independent reference: SI/NIST unit definitions, standard amortization tables, and known math results.
+Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 231 tests in `app/src/test/`, and every expected value comes from an independent reference: SI/NIST unit definitions, standard amortization tables, and known math results.
 
 | Suite | Covers |
 |---|---|
@@ -23,6 +23,9 @@ Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 202 tests in `ap
 | `RecentsTest` (2) | Recent tools: newest first, no duplicates, capped at 12 |
 | `ToolVisibilityTest` (3) | Hidden categories and tools disappear from the list and from search |
 | `ToolSearchTest` (7) | Natural-language search over the real tool list: the user's examples ("remove back image", "video backward"), 24 everyday phrasings and their expected top tool, typos ("revrese", "backgrund"), filler and unknown words ignored, every known word still required, synonyms matching whole words only, stemming and typo distance |
+| `MoreStepsTest` (11) | Simplifying via shared prime factors (48/36 = 4/3) and Euclid for big numbers, repeating decimals (1/7 = 0.(142857)), decimal to fraction incl. 0.1(6) = 1/6 and 1.2(45) = 137/110 with the 10x lines, powers (2¹⁰⁰ exact, negative and fractional exponents, 16^(3/4) = 8), huge powers as m × 10ᵉ, simplified roots (√72 = 6√2, ∛24 = 2∛3) |
+| `ClockMinutesTest` (6) | 9am = 540, 9:30 pm = 1290, 12 AM = 0, noon, 24-hour and "2130" forms, nonsense rejected, the steps, minutes back to clock time incl. the next day, a round trip over all 1,440 minutes |
+| `MusicMixTest` (12) | Add music: each track heard only in its stretch, a short part silent after one pass or repeating, overlaps summed with per-track volume, same result for any block size, the soft limiter on loud overlaps, fade-in/out ramps (also where a non-repeating part ends early), new-track defaults, fitted stretches following speed and part changes, moving and clamping, save/restore, mono and surround to stereo |
 | `PdfOpsTest` (11) | Page ranges (incl. open-ended and invalid), split groups, page labels, visual↔PDF coordinates for every /Rotate, crop mapping, anchors, content bounds (auto-trim), image page layout, downscale targets, text → Markdown |
 | `MaskOpsTest` (14) | Mask alpha ramp, head finding (step shoulders, gradually sloping shoulders, a stray blob above the head), passport crop proportions and clamping, box mean, guided filter removing a 6 px overshoot (including navy vs dark red with equal brightness), bilinear resampling, 300 dpi sizes, print-sheet grid, hex colours |
 | `LinkCleanerTest` (19) | Real share links from Instagram (igsh, carousel index kept), YouTube (si, t kept), Spotify, TikTok, Google Maps (g_ep), X and Amazon (/ref= path); utm and click ids anywhere; unknown parameters kept unless "Remove all"; kept parameters not re-encoded; Google and Facebook redirect unwrapping; short-link flags; several links inside shared text, with trailing punctuation and brackets; short-link detection on plain strings; redirect Location resolving (absolute and relative); requests always https
@@ -61,6 +64,7 @@ Real values were typed into the actual screens, and the displayed results were c
 - **Fractions 4/5 × 3/7:** the 4 × 3 over 5 × 7 = 12/35 chain, as in the user's picture.
 - **Subtraction 503 − 278 = 225:** 5→4, 0→9 and 3→13 shown with crossed-out digits.
 - **Shoe size UK 7:** 25.8 cm, EU 41, US M 8, US W 9.5, JP 26 cm, 260 mm, BR 39, RU 40. Kids' rows are hidden for an adult foot.
+- **2026-12-13:** Clock time ↔ minutes: 9am = 540, with the steps. Exponents: 2⁵ = 32 with the working; √72 = 6√2 from (2 × 2) × 2 × (3 × 3). Decimal to fraction: 0.75 = 75/100 = 3/4 via GCF 25. Search: "9am to minutes", "square root" and "decimal to fraction" open the right tools.
 - **Bug found and fixed:** the division answer step dropped the whole number ("28 12/15 = 4/5"). It now reads "28 12/15 = 28 4/5", and a unit test covers it.
 
 ## UI and themes (emulator, 2026-11-21)
@@ -138,6 +142,7 @@ Outputs were pulled to the PC and checked independently of the app where possibl
 - **Convert video:** H.265 output is hvc1 with the right duration. The emulator's software HEVC encoder can't make 720×1600 (or even 480×1066), and Media3 silently shrank the video to 180×400; the screen now warns when the encoder can't make the chosen size.
 - **Video to GIF:** 3 s at 10 fps → 320×710, 31 frames, decoded by Windows (System.Drawing) with clean colours.
 - **Add music:** 2 sequences (video + looping song); the output's soundtrack, extracted and converted to WAV, has the song for the full 6 s.
+- **Add music, multi-track (2026-12-13):** a 19.5 s video, track 1 = the first 4.4 s of an 8 s melody (a new note every 0.5 s), repeating 0–12.2 s; track 2 = 1 s-spaced 1000 Hz beeps at 1.5× with Keep pitch, 50%, fade in, from 5.9 s; video sound off. The export's audio, decoded on the PC (Windows MediaTranscoder) and scanned with Goertzel filters: notes restart at 4.4 and 8.8 s, silence from 12.2 s, beeps still 1000 Hz and 0.67 s apart, the first one (at the fade's start) silent, the second quieter, the rest at half level. Dragging a timeline bar moved the track; the preview's video and mix players start and pause together.
 - **Reverse video:** 576×1280 H.264 + AAC, 6.1 s. A GIF of the output starts on the frame the original ends on.
 - **Convert audio:** WAV, FLAC and Opus (OGG) outputs converted back to WAV in-app: FLAC is bit-identical to the WAV, Opus decodes at 48 kHz with the same RMS and pitch.
 - **Reverse audio:** on a test file of 1 s hiss then a loud tone, the reversed copy starts loud (RMS 0.21) and ends on the hiss (0.03).
