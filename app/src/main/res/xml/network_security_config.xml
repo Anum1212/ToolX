@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  ToolX goes online only to expand share short links (Clean link).
+  ToolX goes online only to expand share short links (Clean link) and to check GitHub for updates.
   ML Kit's bundled data-transport library would also upload usage logs once the app
   has INTERNET. These hosts get an empty trust store, so every TLS handshake to them
   fails and nothing is sent.

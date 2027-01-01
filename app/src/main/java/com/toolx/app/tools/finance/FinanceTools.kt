@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Discount
+import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.RequestQuote
@@ -49,6 +50,7 @@ object FinanceTools : ToolModule {
     override val tools = listOf(
         t("fin_loan", "Loan EMI", "Monthly installment, interest and schedule", Icons.Rounded.RequestQuote, "emi", "mortgage", "installment", "car loan", "interest"),
         t("fin_invest", "Investment", "Lump sum or monthly (SIP) growth", Icons.AutoMirrored.Rounded.TrendingUp, "sip", "compound", "savings", "returns", "interest"),
+        t("fin_profit", "Profit calculator", "Monthly and yearly profit from sales or savings", Icons.Rounded.Payments, "earnings", "income", "margin", "markup", "business", "revenue", "sales", "break even", "bank", "deposit", "savings", "interest", "loss", "annual", "per month", "per year"),
         t("fin_bill", "Bill splitter", "Split a bill with tip and tax", Icons.Rounded.Receipt, "tip", "split", "restaurant", "share"),
         t("fin_discount", "Discount", "Sale price after % off and tax", Icons.Rounded.Discount, "sale", "price", "off", "percent"),
     )
@@ -56,6 +58,7 @@ object FinanceTools : ToolModule {
     override val screens: Map<String, ToolScreenFn> = mapOf(
         "fin_loan" to { tool, back -> LoanScreen(tool, back) },
         "fin_invest" to { tool, back -> InvestScreen(tool, back) },
+        "fin_profit" to { tool, back -> ProfitScreen(tool, back) },
         "fin_bill" to { tool, back -> BillScreen(tool, back) },
         "fin_discount" to { tool, back -> DiscountScreen(tool, back) },
     )
@@ -249,4 +252,112 @@ private fun DiscountScreen(tool: Tool, onBack: () -> Unit) {
             if (d2 > 0) Note("Stacked discounts multiply: ${fmt(d1 * 100)}% then ${fmt(d2 * 100)}% is not ${fmt((d1 + d2) * 100)}%.")
         }
     }
+}
+
+// ---------- Profit ----------
+
+/** How often items are sold; [perYear] periods make a year. */
+internal enum class SalesPeriod(val label: String, val perYear: Double) {
+    DAY("Per day", 365.0), WEEK("Per week", 52.0), MONTH("Per month", 12.0), YEAR("Per year", 1.0)
+}
+
+/** A year of business; divide by 12 for a month. [tax] is only charged on a profit. */
+internal data class BusinessProfit(val revenue: Double, val itemCosts: Double, val expenses: Double, val tax: Double) {
+    val net get() = revenue - itemCosts - expenses - tax
+    /** Profit as a share of sales, in %; null without sales. */
+    val margin get() = if (revenue > 0) net / revenue * 100 else null
+}
+
+internal fun businessProfit(
+    price: Double, cost: Double, sold: Double, period: SalesPeriod, monthlyExpenses: Double, taxPct: Double,
+): BusinessProfit {
+    val items = sold * period.perYear
+    val before = (price - cost) * items - monthlyExpenses * 12
+    return BusinessProfit(price * items, cost * items, monthlyExpenses * 12, maxOf(0.0, before) * taxPct / 100)
+}
+
+/** Items to sell each month to cover the expenses; null if every item loses money. */
+internal fun breakEvenItems(price: Double, cost: Double, monthlyExpenses: Double): Double? =
+    if (price > cost) ceil(monthlyExpenses / (price - cost) - 1e-9) else null
+
+/** Yearly profit paid out on [amount] at [annualRatePct]%, after [taxPct]% tax on the profit. */
+internal fun depositProfit(amount: Double, annualRatePct: Double, taxPct: Double): Double =
+    amount * annualRatePct / 100 * (1 - taxPct / 100)
+
+@Composable
+private fun ProfitScreen(tool: Tool, onBack: () -> Unit) {
+    var savings by rememberSaveable { mutableStateOf(false) }
+    ToolScaffold(tool.title, onBack) {
+        OptionChips(listOf(false, true), savings, label = { if (it) "Savings or deposit" else "Business" }) { savings = it }
+        if (savings) DepositProfit() else BusinessProfitForm()
+    }
+}
+
+@Composable
+private fun BusinessProfitForm() {
+    var price by rememberSaveable { mutableStateOf("500") }
+    var cost by rememberSaveable { mutableStateOf("300") }
+    var sold by rememberSaveable { mutableStateOf("10") }
+    var period by rememberSaveable { mutableStateOf(SalesPeriod.DAY) }
+    var expenses by rememberSaveable { mutableStateOf("") }
+    var tax by rememberSaveable { mutableStateOf("") }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NumberField(price, { price = it }, "Selling price", Modifier.weight(1f), allowNegative = false)
+        NumberField(cost, { cost = it }, "Cost per item", Modifier.weight(1f), allowNegative = false)
+    }
+    NumberField(sold, { sold = it }, "Items sold", allowNegative = false)
+    OptionChips(SalesPeriod.entries, period, label = { it.label }) { period = it }
+    NumberField(expenses, { expenses = it }, "Monthly expenses: rent, salaries… (optional)", allowNegative = false)
+    NumberField(tax, { tax = it }, "Tax on profit (optional)", suffix = "%", allowNegative = false)
+    Note("Only know your totals? Enter total sales as the price, total cost as the cost, 1 item sold, and the period they cover.")
+
+    val p = parseNum(price); val c = parseNum(cost) ?: 0.0; val n = parseNum(sold)
+    if (p == null || n == null) return
+    val e = parseNum(expenses) ?: 0.0
+    val year = businessProfit(p, c, n, period, e, (parseNum(tax) ?: 0.0).coerceIn(0.0, 100.0))
+    fun word(x: Double) = if (x < 0) "loss" else "profit"
+    BigResult(money(year.net / 12), "Monthly ${word(year.net)}")
+    BigResult(money(year.net), "Yearly ${word(year.net)}")
+    fun rows(d: Double) = listOfNotNull(
+        "Sales" to money(year.revenue / d),
+        "Cost of items" to money(year.itemCosts / d),
+        if (e > 0) "Expenses" to money(year.expenses / d) else null,
+        if (year.tax > 0) "Tax" to money(year.tax / d) else null,
+    )
+    ResultCard(rows(12.0), title = "Each month")
+    ResultCard(rows(1.0), title = "Each year")
+    ResultCard(
+        listOfNotNull(
+            "Profit per item" to money(p - c),
+            year.margin?.let { "Profit margin" to "${fmt(it, 1)}%" },
+            if (c > 0) "Markup on cost" to "${fmt((p - c) / c * 100, 1)}%" else null,
+            if (e > 0) "Break-even" to (breakEvenItems(p, c, e)?.let { "${fmt(it)} items a month" } ?: "never at this price") else null,
+        ),
+    )
+    if (period == SalesPeriod.DAY) Note("Counts 365 selling days a year. If you close some days, use Per week.")
+}
+
+@Composable
+private fun DepositProfit() {
+    var amount by rememberSaveable { mutableStateOf("100000") }
+    var rate by rememberSaveable { mutableStateOf("10") }
+    var tax by rememberSaveable { mutableStateOf("") }
+    NumberField(amount, { amount = it }, "Amount", allowNegative = false)
+    NumberField(rate, { rate = it }, "Profit rate (yearly)", suffix = "%", allowNegative = false)
+    NumberField(tax, { tax = it }, "Tax on profit (optional)", suffix = "%", allowNegative = false)
+    val a = parseNum(amount); val r = parseNum(rate)
+    if (a == null || r == null) return
+    val t = (parseNum(tax) ?: 0.0).coerceIn(0.0, 100.0)
+    val year = depositProfit(a, r, t)
+    BigResult(money(year / 12), "Monthly profit")
+    BigResult(money(year), "Yearly profit")
+    ResultCard(
+        listOfNotNull(
+            "Every 3 months" to money(year / 4),
+            "Every 6 months" to money(year / 2),
+            "Per day" to money(year / 365),
+            if (t > 0) "Tax per year" to money(depositProfit(a, r, 0.0) - year) else null,
+        ),
+    )
+    Note("For profit that is paid out to you. If it stays in the account and grows, use the Investment tool.")
 }

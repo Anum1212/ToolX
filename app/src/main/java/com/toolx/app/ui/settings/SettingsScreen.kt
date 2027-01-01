@@ -60,6 +60,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.toolx.app.core.AppSettings
+import com.toolx.app.core.update.UpdateState
+import com.toolx.app.core.update.Updater
 import com.toolx.app.tools.ToolCategory
 import com.toolx.app.tools.ToolRegistry
 import com.toolx.app.ui.theme.AppTheme
@@ -92,6 +94,7 @@ private fun SettingsContent(padding: PaddingValues) {
     ) {
         ThemeSection()
         VisibilitySection()
+        UpdateSection()
         AboutSection()
     }
 }
@@ -283,15 +286,61 @@ private fun VisibilitySection() {
     }
 }
 
+// ---------- Updates ----------
+
+@Composable
+private fun UpdateSection() {
+    val s = Updater.state
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle("Updates")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Check automatically", style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "Asks GitHub for a newer version when you open the app, at most every 6 hours.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Switch(
+                checked = Updater.autoCheck,
+                onCheckedChange = Updater::changeAutoCheck,
+                modifier = Modifier.semantics { contentDescription = "Check for updates automatically" },
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                when (s) {
+                    UpdateState.Idle -> "You have version ${Updater.currentVersion}."
+                    UpdateState.Checking -> "Checking…"
+                    UpdateState.UpToDate -> "You have the latest version, ${Updater.currentVersion}."
+                    is UpdateState.NotReadyYet -> "Version ${s.version} is being prepared. Try again in about 15 minutes."
+                    is UpdateState.CheckFailed -> "Couldn't check. ${s.message}"
+                    is UpdateState.Available -> "Version ${s.release.version} is available."
+                    is UpdateState.Downloading -> "Downloading ${s.release.version}" + (s.progress?.let { ": ${(it * 100).toInt()}%" } ?: "…")
+                    is UpdateState.Ready, is UpdateState.Installing -> "An update is ready to install."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            when (s) {
+                is UpdateState.Available -> TextButton(onClick = Updater::openPrompt) { Text("Update") }
+                is UpdateState.Downloading, is UpdateState.Ready, is UpdateState.Installing -> TextButton(onClick = Updater::openPrompt) { Text("Show") }
+                else -> TextButton(onClick = Updater::checkNow, enabled = s != UpdateState.Checking) { Text("Check now") }
+            }
+        }
+    }
+}
+
 // ---------- About ----------
 
 @Composable
 private fun AboutSection() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle("About")
-        Text("ToolX 0.1.0", style = MaterialTheme.typography.bodyMedium)
+        Text("ToolX ${Updater.currentVersion}", style = MaterialTheme.typography.bodyMedium)
         Text(
-            "Everything runs on your phone. The app has no internet permission, no ads and no tracking.",
+            "Your files never leave your phone. ToolX goes online only to expand short links in Clean link and to check for updates. No ads, no tracking.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

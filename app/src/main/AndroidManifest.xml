@@ -12,10 +12,13 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
-    <!-- Network only for Clean link's short-link expansion (user's choice, 2026-12-08).
+    <!-- Network only for Clean link's short-link expansion (user's choice, 2026-12-08)
+         and the update check on GitHub (2027-01-01).
          ML Kit's usage-log hosts are blocked in res/xml/network_security_config.xml.
          ACCESS_NETWORK_STATE (asked for by ML Kit's log scheduler) stays stripped. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The in-app updater hands the new APK to Android's installer, which always asks the user. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <application
@@ -41,6 +44,7 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <receiver android:name=".core.update.UpdateInstallReceiver" android:exported="false" />
     </application>
 
 </manifest>

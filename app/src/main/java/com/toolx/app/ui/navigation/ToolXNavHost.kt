@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.toolx.app.tools.Tool
 import com.toolx.app.tools.ToolIds
@@ -31,6 +32,7 @@ import com.toolx.app.tools.video.VideoExtractAudioScreen
 import com.toolx.app.tools.video.VideoMuteScreen
 import com.toolx.app.tools.video.VideoTrimScreen
 import com.toolx.app.ui.common.ComingSoonScreen
+import com.toolx.app.ui.common.UpdateDialog
 import com.toolx.app.core.AppSettings
 import com.toolx.app.ui.home.HomeScreen
 import com.toolx.app.ui.settings.SettingsScreen
@@ -49,6 +51,9 @@ fun ToolXNavHost(openTool: String? = null) {
         ToolRegistry.find(openTool)?.let(AppSettings::recordRecent)
         nav.navigate("tool/$openTool") { popUpTo(HOME) { inclusive = true } }
     }
+    // Only on Home and Settings, so a prompt never interrupts work in a tool.
+    val route = nav.currentBackStackEntryAsState().value?.destination?.route
+    if (route == HOME || route == SETTINGS) UpdateDialog()
     NavHost(navController = nav, startDestination = HOME) {
         composable(HOME) {
             HomeScreen(

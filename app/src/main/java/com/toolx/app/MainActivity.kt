@@ -9,6 +9,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import com.toolx.app.core.AppSettings
+import com.toolx.app.core.update.Updater
 import com.toolx.app.tools.links.LINK_CLEAN_ID
 import com.toolx.app.tools.links.SharedLink
 import com.toolx.app.ui.navigation.ToolXNavHost
@@ -19,6 +20,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppSettings.init(this)
+        Updater.init(this)
         // Shared from another app's share sheet: open Clean link with the text.
         // Only on a fresh start, since navigation restores itself after rotation.
         val shared = if (savedInstanceState == null) SharedLink.textOf(intent) else null
@@ -38,5 +40,10 @@ class MainActivity : ComponentActivity() {
                 ToolXNavHost(openTool = if (shared != null) LINK_CLEAN_ID else null)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Updater.onAppOpened()
     }
 }

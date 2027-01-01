@@ -6,7 +6,7 @@
 gradle --console=plain :app:testDebugUnitTest
 ```
 
-Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 231 tests in `app/src/test/`, and every expected value comes from an independent reference: SI/NIST unit definitions, standard amortization tables, and known math results.
+Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 240 tests in `app/src/test/`, and every expected value comes from an independent reference: SI/NIST unit definitions, standard amortization tables, and known math results.
 
 | Suite | Covers |
 |---|---|
@@ -14,7 +14,8 @@ Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 231 tests in `ap
 | `UnitConversionTest` (15) | All 12 unit categories against reference values, a round-trip check on every unit, and valid default units |
 | `GeneralOpsTest` (13) | Morse (encode, decode, round trip), Roman numerals (round trip of all 1–3999), number to words (million and lakh/crore), bytes in 4 formats, weekday counting |
 | `CalcMathTest` (7) | gcd/aspect ratio, fractions and mixed numbers, decimal → fraction (π ≈ 355/113), primes (including a Carmichael number), factorization, durations, averages |
-| `FinanceMathTest` (4) | EMI (e.g. 200k at 7.5% over 30 years = 1,398.43), schedule totals, future value of a lump sum and SIP |
+| `FinanceMathTest` (8) | EMI (e.g. 200k at 7.5% over 30 years = 1,398.43), schedule totals, future value of a lump sum and SIP, business profit per year, losses not taxed, break-even, deposit profit |
+| `UpdateRulesTest` (5) | Version compare (1.10.0 > 1.9.0), reading GitHub's release answer, ignoring missing, unfinished or foreign APKs, the 6-hour check, skip and snooze |
 | `FormatTest` (4) | Number formatting and parsing |
 | `ThemeCatalogueTest` (8) | Contrast maths (incl. the known 4.54:1 #767676), 10 light + 10 dark themes, one distinct colour per category in every theme, readable text, category colours and buttons in every theme, System/unknown-id fallback |
 | `StepMathTest` (9) | Column addition carries, subtraction borrowing across zeros and negatives, 187 × 54 with every carry and partial row, 432 ÷ 15 = 28 r 12 = 28 4/5, decimals stopping when exact, 20-digit products |
@@ -164,3 +165,12 @@ Outputs were pulled to the PC and checked independently of the app where possibl
 - Accuracy of Compass, Level and Ruler on real hardware.
 - `fmt`/`money` follow the device locale, so locales that use different digits or separators haven't been checked.
 - Background tools: tested on one photo only. Not tried yet: a selfie against a plain wall, long hair, glasses, more than one person, or a 12 MP phone photo (memory).
+
+## In-app updates and profit calculator (emulator, 2027-01-01)
+
+A local release build calls itself 0.1.0 and has the release key, so the newest GitHub release is a real update for it. That makes the whole flow testable without publishing anything.
+
+- **Update check:** on opening, the prompt offered the real 1.3.0 (115 MB). The download carried on after the app was force-stopped, and its SHA-256 matched GitHub's.
+- **Install:** the Install button opens Android's "allow from this source" step; backing out returns to the prompt with Install still available. The APK has the same certificate and a higher version code (105 > 1). **Not done:** allowing the source and finishing the install.
+- **Bug found and fixed:** a finished download reopened the prompt on every start, even after "Later". It now waits 24 hours; Settings still offers the install.
+- **Profit calculator:** (500 − 300) × 10 a day = 60,833.33 a month, 730,000 a year; 100,000 at 10% = 833.33 a month, 10,000 a year.

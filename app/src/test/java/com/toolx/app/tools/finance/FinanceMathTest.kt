@@ -39,4 +39,32 @@ class FinanceMathTest {
         assertEquals(2_323_390.76, futureValue(0.0, 10_000.0, 12.0, 120), 0.5)
         assertEquals(100_000 * 1.01.pow(120), futureValue(100_000.0, 0.0, 12.0, 120), 1e-6)
     }
+
+    @Test fun businessProfitPerYear() {
+        // 10 a day at 500 (cost 300): 3,650 items, 730,000 gross; less 20,000 x 12 rent = 490,000.
+        val y = businessProfit(500.0, 300.0, 10.0, SalesPeriod.DAY, 20_000.0, 0.0)
+        assertEquals(1_825_000.0, y.revenue, 1e-6)
+        assertEquals(490_000.0, y.net, 1e-6)
+        assertEquals(26.849, y.margin!!, 0.001)
+        // 100 a month: 200 x 1,200 = 240,000, less 10% tax.
+        assertEquals(216_000.0, businessProfit(500.0, 300.0, 100.0, SalesPeriod.MONTH, 0.0, 10.0).net, 1e-6)
+        assertEquals(520.0, businessProfit(20.0, 10.0, 1.0, SalesPeriod.WEEK, 0.0, 0.0).net, 1e-6)
+    }
+
+    @Test fun lossesAreNotTaxed() {
+        val y = businessProfit(10.0, 12.0, 100.0, SalesPeriod.YEAR, 0.0, 30.0)
+        assertEquals(-200.0, y.net, 1e-9)
+        assertEquals(0.0, y.tax, 0.0)
+    }
+
+    @Test fun breakEven() {
+        assertEquals(100.0, breakEvenItems(500.0, 300.0, 20_000.0)!!, 0.0)
+        assertEquals(101.0, breakEvenItems(500.0, 300.0, 20_001.0)!!, 0.0)
+        assertEquals(null, breakEvenItems(300.0, 300.0, 100.0))
+    }
+
+    @Test fun depositProfitPerYear() {
+        assertEquals(120_000.0, depositProfit(1_000_000.0, 12.0, 0.0), 1e-6) // 10,000 a month
+        assertEquals(102_000.0, depositProfit(1_000_000.0, 12.0, 15.0), 1e-6)
+    }
 }

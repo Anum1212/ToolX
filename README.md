@@ -40,7 +40,7 @@ Not possible offline: PDF ↔ Word/PowerPoint/Excel, HTML to PDF from a URL, AI 
 | Units (13) | Length, Area, Mass, Temperature, Cooking, Time, Energy, Angle, Speed, Data, Data transfer, CSS units, Shoe size (EU, UK, US men/women, kids, Japan, Mondopoint/Korea/China, Australia, Brazil, Russia) |
 | Calculate (17) | Percentage, Average, Proportion, Aspect ratio, Prime number, Factorial, Age, Time calculator, Clock time ↔ minutes, plus step-by-step working for addition (carries), subtraction (borrowing), long multiplication, division, fractions (+ − × ÷, mixed and whole numbers), fraction simplifying, decimal to fraction (repeating decimals too) and exponents (powers and simplified roots) |
 | General (15) | Clean link (strips trackers like igsh, si, utm; also in the share sheet), Ruler, Morse code (beeps, flashlight or screen), SOS signal, Flashlight (strobe, brightness), QR code maker, QR scanner, Qibla, Roman numerals, Number to words (incl. lakh/crore), Compass, Text ↔ bytes, Time zones, Level, Day counter |
-| Finance (4) | Loan EMI, Investment (lump sum + SIP), Bill splitter, Discount |
+| Finance (5) | Loan EMI, Profit calculator (business or savings, monthly and yearly), Investment (lump sum + SIP), Bill splitter, Discount |
 | Random (6) | Lucky wheel, Flip a coin, Yes or no, Rock paper scissors, Roll dice, Password generator (random, easy-to-type, PIN) |
 | Developer (1) | Base converter |
 
@@ -60,6 +60,7 @@ Saved files go to `Download/ToolX`, in the sub-folders `Video`, `Image`, `Audio`
 - Swipe left and right between Recent, All and each category. The ☰ menu jumps anywhere and opens Settings.
 - A Recent page shows the tools you've used lately.
 - Search sits at the bottom, within thumb reach, and covers every category.
+- The app checks GitHub for a newer release when you open it and offers to install it (switch it off in Settings).
 
 ## Stack
 
