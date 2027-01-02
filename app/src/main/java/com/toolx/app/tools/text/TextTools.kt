@@ -16,6 +16,8 @@ import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.ShortText
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.automirrored.rounded.WrapText
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Difference
 import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.FindReplace
 import androidx.compose.material.icons.rounded.FormatListNumbered
@@ -74,6 +76,8 @@ object TextTools : ToolModule {
         t("text_find_replace", "Find & replace", "Replace words, with regex support", Icons.Rounded.FindReplace, "search", "regex", "substitute"),
         t("text_sort", "Sort lines", "A–Z, by length, numeric or shuffle", Icons.AutoMirrored.Rounded.Sort, "order", "alphabetical", "shuffle"),
         t("text_counter", "Text counter", "Characters, words, lines, reading time", Icons.Rounded.Numbers, "count", "words", "characters", "length"),
+        t("text_diff", "Text diff", "Compare two versions of any text", Icons.Rounded.Difference, "compare", "difference", "changes", "versions"),
+        t("text_dup_finder", "Duplicate word finder", "Overused words and doubles like “the the”", Icons.Rounded.ContentCopy, "repeated", "overused", "double", "duplicates", "proofread"),
         t("text_repeat", "Repeat text", "Repeat text N times", Icons.Rounded.Repeat, "duplicate", "copy", "multiply"),
         t("text_spaces", "Remove white spaces", "Collapse, trim or strip spaces", Icons.Rounded.SpaceBar, "whitespace", "trim", "spaces"),
         t("text_empty_lines", "Remove empty lines", "Delete blank lines", Icons.Rounded.CleaningServices, "blank", "lines"),
@@ -93,6 +97,8 @@ object TextTools : ToolModule {
         "text_find_replace" to { tool, back -> FindReplaceScreen(tool, back) },
         "text_sort" to { tool, back -> SortScreen(tool, back) },
         "text_counter" to { tool, back -> CounterScreen(tool, back) },
+        "text_diff" to { tool, back -> TextDiffScreen(tool, back) },
+        "text_dup_finder" to { tool, back -> RepeatedWordsScreen(tool, back) },
         "text_repeat" to { tool, back -> RepeatScreen(tool, back) },
         "text_spaces" to { tool, back -> SpacesScreen(tool, back) },
         "text_empty_lines" to { tool, back -> EmptyLinesScreen(tool, back) },
@@ -117,13 +123,13 @@ private fun clipboardText(context: Context): String? {
 
 /** Input box with Paste / Clear. */
 @Composable
-private fun TextInputBox(input: String, onInput: (String) -> Unit) {
+internal fun TextInputBox(input: String, label: String = "Text", onInput: (String) -> Unit) {
     val context = LocalContext.current
     Column {
         OutlinedTextField(
             value = input,
             onValueChange = onInput,
-            label = { Text("Text") },
+            label = { Text(label) },
             minLines = 5,
             maxLines = 10,
             modifier = Modifier.fillMaxWidth(),

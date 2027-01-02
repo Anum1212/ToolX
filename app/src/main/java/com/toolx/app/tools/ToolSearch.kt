@@ -29,12 +29,18 @@ object ToolSearch {
         // Words no tool knows about ("ugly", "quickly") don't count.
         val known = terms.filter { term -> indexed.any { (_, ix) -> score(term, ix) > 0 } }
         if (known.isEmpty()) return emptyList()
+        // "count words" means typed text; PDF tools come first only when the query mentions PDFs.
+        val aboutPdf = known.any { "pdf" in it.alternatives }
         return indexed
             .map { (tool, ix) -> tool to known.map { score(it, ix) } }
             .filter { (_, scores) -> scores.all { it > 0 } }
-            .sortedByDescending { (_, scores) -> scores.sum() } // stable: ties keep registry order
+            // Stable: ties keep registry order.
+            .sortedByDescending { (tool, scores) -> scores.sum() - if (tool.category == ToolCategory.PDF && !aboutPdf) PDF_PENALTY else 0 }
             .map { it.first }
     }
+
+    /** Just enough for a keyword match elsewhere to beat a title match on a PDF tool. */
+    private const val PDF_PENALTY = 2 * (TITLE - KEYWORD) + 1
 
     // ---------- Words ----------
 

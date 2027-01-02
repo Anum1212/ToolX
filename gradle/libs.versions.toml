@@ -8,6 +8,8 @@ composeBom = "2024.12.01"
 navigationCompose = "2.8.5"
 media3 = "1.5.1"
 coil = "2.7.0"
+# Reads EXIF from JPG, PNG, WebP and HEIC on every Android version (already pulled in by Coil).
+exifinterface = "1.3.7"
 junit = "4.13.2"
 # Bundled model (~4.5 MB): runs fully on the device, no Play services download.
 mlkitSelfie = "16.0.0-beta6"
@@ -41,6 +43,7 @@ media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", versi
 media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 
 jaudiotagger = { group = "net.jthink", name = "jaudiotagger", version.ref = "jaudiotagger" }
 pdfbox-android ={ group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfbox" }

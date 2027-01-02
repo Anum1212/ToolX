@@ -246,18 +246,21 @@ internal object PdfOps {
     private val bullet = Regex("^[•●▪◦‣∙·\\-*]\\s+")
     private val numbered = Regex("^\\d{1,3}[.)]\\s+")
 
+    enum class BlockKind { H1, H2, H3, BULLET, NUMBERED, PARAGRAPH }
+
+    data class Block(val kind: BlockKind, val text: String)
+
     /**
-     * Rebuilds simple Markdown: headings from font size relative to the body text, bullets,
+     * Rebuilds simple structure: headings from font size relative to the body text, bullets,
      * numbered items and paragraphs. Lines of one paragraph are joined (hyphenated words re-joined).
      */
-    fun toMarkdown(lines: List<TextLine>): String {
-        val body = median(lines.filter { it.text.isNotBlank() }.map { it.fontSize }) ?: return ""
-        val out = StringBuilder()
+    fun blocks(lines: List<TextLine>): List<Block> {
+        val body = median(lines.filter { it.text.isNotBlank() }.map { it.fontSize }) ?: return emptyList()
+        val out = mutableListOf<Block>()
         var paragraph = StringBuilder()
         fun flush() {
             if (paragraph.isNotEmpty()) {
-                if (out.isNotEmpty()) out.append("\n\n")
-                out.append(paragraph.toString().trim())
+                out += Block(BlockKind.PARAGRAPH, paragraph.toString().trim())
                 paragraph = StringBuilder()
             }
         }
@@ -265,15 +268,15 @@ internal object PdfOps {
             val t = line.text.trim()
             if (t.isEmpty()) { flush(); continue }
             val heading = when {
-                line.fontSize >= body * 1.6f -> "# "
-                line.fontSize >= body * 1.25f -> "## "
-                line.fontSize >= body * 1.1f && t.length <= 80 && !t.endsWith('.') -> "### "
+                line.fontSize >= body * 1.6f -> BlockKind.H1
+                line.fontSize >= body * 1.25f -> BlockKind.H2
+                line.fontSize >= body * 1.1f && t.length <= 80 && !t.endsWith('.') -> BlockKind.H3
                 else -> null
             }
             when {
-                heading != null -> { flush(); out.append(if (out.isEmpty()) "" else "\n\n").append(heading).append(t) }
-                bullet.containsMatchIn(t) -> { flush(); out.append(if (out.isEmpty()) "" else "\n").append("- ").append(t.replaceFirst(bullet, "")) }
-                numbered.containsMatchIn(t) -> { flush(); out.append(if (out.isEmpty()) "" else "\n").append(t) }
+                heading != null -> { flush(); out += Block(heading, t) }
+                bullet.containsMatchIn(t) -> { flush(); out += Block(BlockKind.BULLET, t.replaceFirst(bullet, "")) }
+                numbered.containsMatchIn(t) -> { flush(); out += Block(BlockKind.NUMBERED, t) }
                 else -> {
                     if (line.gapBefore) flush()
                     when {
@@ -289,7 +292,95 @@ internal object PdfOps {
             }
         }
         flush()
+        return out
+    }
+
+    fun toMarkdown(lines: List<TextLine>): String {
+        val out = StringBuilder()
+        for (b in blocks(lines)) {
+            val item = b.kind == BlockKind.BULLET || b.kind == BlockKind.NUMBERED
+            if (out.isNotEmpty()) out.append(if (item) "\n" else "\n\n")
+            out.append(when (b.kind) { BlockKind.H1 -> "# "; BlockKind.H2 -> "## "; BlockKind.H3 -> "### "; BlockKind.BULLET -> "- "; else -> "" }).append(b.text)
+        }
         return out.toString()
+    }
+
+    // ---------- Text → HTML ----------
+
+    fun escapeHtml(s: String): String = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+
+    /** Just the content: h1–h3, p, ul and ol. dir="auto" lets Urdu and Arabic text run right to left. */
+    fun toHtmlBody(lines: List<TextLine>): String {
+        val out = StringBuilder()
+        var list: BlockKind? = null
+        fun close() {
+            when (list) { BlockKind.BULLET -> out.append("</ul>\n"); BlockKind.NUMBERED -> out.append("</ol>\n"); else -> Unit }
+            list = null
+        }
+        for (b in blocks(lines)) {
+            val item = b.kind == BlockKind.BULLET || b.kind == BlockKind.NUMBERED
+            if (b.kind != list) {
+                close()
+                if (item) {
+                    val first = if (b.kind == BlockKind.NUMBERED) b.text.takeWhile { it.isDigit() }.toInt() else 1
+                    out.append(if (b.kind == BlockKind.BULLET) "<ul>\n" else if (first == 1) "<ol>\n" else "<ol start=\"$first\">\n")
+                    list = b.kind
+                }
+            }
+            val tag = when (b.kind) { BlockKind.H1 -> "h1"; BlockKind.H2 -> "h2"; BlockKind.H3 -> "h3"; BlockKind.PARAGRAPH -> "p"; else -> "li" }
+            val text = if (b.kind == BlockKind.NUMBERED) b.text.replaceFirst(numbered, "") else b.text
+            out.append(if (item) "  " else "").append("<$tag dir=\"auto\">").append(escapeHtml(text)).append("</$tag>\n")
+        }
+        close()
+        return out.toString().trimEnd()
+    }
+
+    /**
+     * [toHtmlBody] for the on-screen preview: Android's HTML text has no list markers or paragraph
+     * spacing, so both are written out.
+     */
+    fun previewHtml(body: String): String {
+        var number: Int? = null
+        return body.lines().joinToString("") { raw ->
+            val line = raw.trim()
+            when {
+                line.startsWith("<ol") -> { number = Regex("\\d+").find(line)?.value?.toInt() ?: 1; "" }
+                line == "<ul>" -> { number = null; "" }
+                line.startsWith("</") -> ""
+                line.startsWith("<li") -> {
+                    val mark = number?.let { number = it + 1; "$it. " } ?: "• "
+                    "<p>" + mark + line.substringAfter('>').removeSuffix("</li>") + "</p>"
+                }
+                else -> line.replaceFirst(">", "><br>")
+            }
+        }
+    }
+
+    /** A complete page around [body]. */
+    fun htmlPage(title: String, body: String): String = """
+        |<!DOCTYPE html>
+        |<html>
+        |<head>
+        |<meta charset="utf-8">
+        |<meta name="viewport" content="width=device-width, initial-scale=1">
+        |<title>${escapeHtml(title)}</title>
+        |</head>
+        |<body>
+        """.trimMargin() + "\n$body\n</body>\n</html>\n"
+
+    /** "infor-⏎mation" counts as one word. */
+    fun joinHyphens(s: String): String = s.replace(Regex("(?<=\\p{L})-\\r?\\n(?=\\p{Ll})"), "")
+
+    // ---------- Metadata ----------
+
+    /** A value from an XMP block: `<dc:title>…<rdf:li>Text</rdf:li>…`, `<pdf:Producer>Text</…>` or an attribute. */
+    fun xmpValue(xml: String, tag: String): String? {
+        val t = Regex.escape(tag)
+        val raw = Regex("<$t(?:\\s[^>]*)?>(.*?)</$t>", RegexOption.DOT_MATCHES_ALL).find(xml)?.groupValues?.get(1)
+            ?.replace("</rdf:li>", ", ")?.replace(Regex("<[^>]*>"), " ")
+            ?: Regex("\\s$t\\s*=\\s*\"([^\"]*)\"").find(xml)?.groupValues?.get(1)
+        return raw?.replace("&lt;", "<")?.replace("&gt;", ">")?.replace("&quot;", "\"")?.replace("&apos;", "'")?.replace("&amp;", "&")
+            ?.replace(Regex("\\s+"), " ")?.replace(" ,", ",")?.trim(' ', ',')?.takeIf { it.isNotEmpty() }
     }
 
     private fun median(xs: List<Float>): Float? {

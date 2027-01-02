@@ -110,7 +110,7 @@ internal object PdfEngine {
         }
     }
 
-    private fun load(context: Context, file: File, password: String? = null): PDDocument {
+    internal fun load(context: Context, file: File, password: String? = null): PDDocument {
         init(context)
         return try {
             PDDocument.load(file, password ?: "", MemoryUsageSetting.setupMixed(64L * 1024 * 1024))
@@ -119,10 +119,10 @@ internal object PdfEngine {
         }
     }
 
-    private fun saveDoc(context: Context, doc: PDDocument, tag: String): SavedMedia =
+    internal fun saveDoc(context: Context, doc: PDDocument, tag: String): SavedMedia =
         MediaSaver.write(context, MediaSaver.fileName(tag, "pdf"), MIME, MediaKind.DOCUMENT) { out -> doc.save(out) }
 
-    private inline fun <T> edit(context: Context, file: File, block: (PDDocument) -> T): T =
+    internal inline fun <T> edit(context: Context, file: File, block: (PDDocument) -> T): T =
         load(context, file).use(block)
 
     /**
@@ -298,28 +298,33 @@ internal object PdfEngine {
     /** Plain text, or Markdown rebuilt from font sizes and line gaps. */
     suspend fun extractText(context: Context, file: File, markdown: Boolean): String = withContext(Dispatchers.IO) {
         edit(context, file) { doc ->
-            if (!markdown) return@edit PDFTextStripper().apply { sortByPosition = true }.getText(doc).trim()
-            val lines = mutableListOf<PdfOps.TextLine>()
-            var lastY = Float.NaN
-            var lastSize = 0f
-            var newPage = true
-            val stripper = object : PDFTextStripper() {
-                override fun startPage(page: PDPage?) { newPage = true; super.startPage(page) }
-                override fun writeString(text: String, positions: MutableList<TextPosition>) {
-                    if (positions.isEmpty()) return
-                    val size = positions.map { it.fontSizeInPt }.average().toFloat()
-                    val y = positions.first().yDirAdj
-                    val gap = newPage || (!lastY.isNaN() && y - lastY > max(size, lastSize) * 1.6f)
-                    lines += PdfOps.TextLine(text, size, gap)
-                    lastY = y
-                    lastSize = size
-                    newPage = false
-                }
-            }
-            stripper.sortByPosition = true
-            stripper.getText(doc)
-            PdfOps.toMarkdown(lines)
+            if (markdown) PdfOps.toMarkdown(textLines(doc))
+            else PDFTextStripper().apply { sortByPosition = true }.getText(doc).trim()
         }
+    }
+
+    /** Every text line with its font size and the gap above it. */
+    internal fun textLines(doc: PDDocument): List<PdfOps.TextLine> {
+        val lines = mutableListOf<PdfOps.TextLine>()
+        var lastY = Float.NaN
+        var lastSize = 0f
+        var newPage = true
+        val stripper = object : PDFTextStripper() {
+            override fun startPage(page: PDPage?) { newPage = true; super.startPage(page) }
+            override fun writeString(text: String, positions: MutableList<TextPosition>) {
+                if (positions.isEmpty()) return
+                val size = positions.map { it.fontSizeInPt }.average().toFloat()
+                val y = positions.first().yDirAdj
+                val gap = newPage || (!lastY.isNaN() && y - lastY > max(size, lastSize) * 1.6f)
+                lines += PdfOps.TextLine(text, size, gap)
+                lastY = y
+                lastSize = size
+                newPage = false
+            }
+        }
+        stripper.sortByPosition = true
+        stripper.getText(doc)
+        return lines
     }
 
     suspend fun saveText(context: Context, text: String, markdown: Boolean): SavedMedia = withContext(Dispatchers.IO) {
@@ -524,16 +529,20 @@ internal object PdfEngine {
         withContext(Dispatchers.IO) {
             require(password.isNotEmpty()) { "Enter a password" }
             edit(context, file) { doc ->
-                val ap = AccessPermission().apply {
-                    setCanPrint(allowPrint)
-                    setCanPrintFaithful(allowPrint)
-                    setCanExtractContent(allowCopy)
-                    setCanExtractForAccessibility(true)
-                }
-                doc.protect(StandardProtectionPolicy(UUID.randomUUID().toString(), password, ap).apply { encryptionKeyLength = 256 })
+                encrypt(doc, password, allowPrint, allowCopy)
                 saveDoc(context, doc, "protected")
             }
         }
+
+    internal fun encrypt(doc: PDDocument, password: String, allowPrint: Boolean, allowCopy: Boolean) {
+        val ap = AccessPermission().apply {
+            setCanPrint(allowPrint)
+            setCanPrintFaithful(allowPrint)
+            setCanExtractContent(allowCopy)
+            setCanExtractForAccessibility(true)
+        }
+        doc.protect(StandardProtectionPolicy(UUID.randomUUID().toString(), password, ap).apply { encryptionKeyLength = 256 })
+    }
 
     /** Opens with [password] (empty for restriction-only PDFs) and saves without any encryption. */
     suspend fun unlock(context: Context, file: File, password: String): SavedMedia = withContext(Dispatchers.IO) {

@@ -57,10 +57,14 @@ import kotlinx.coroutines.withContext
 
 // ---------- Picking ----------
 
-enum class PickType(val mime: String) { VIDEO("video/*"), IMAGE("image/*"), AUDIO("audio/*"), PDF("application/pdf") }
+enum class PickType(val mime: String) { VIDEO("video/*"), IMAGE("image/*"), AUDIO("audio/*"), PDF("application/pdf"),
+    /** Photos as untouched files: the photo picker may hide the location stored inside them. */
+    IMAGE_FILE("image/*"),
+    ANY("*/*"),
+}
 
 /** Audio and PDFs go through the document picker; the photo picker only shows photos and videos. */
-private val PickType.usesDocumentPicker get() = this == PickType.AUDIO || this == PickType.PDF
+private val PickType.usesDocumentPicker get() = this != PickType.VIDEO && this != PickType.IMAGE
 
 private fun visualRequest(type: PickType) = when (type) {
     PickType.IMAGE -> PickVisualMediaRequest(PickVisualMedia.ImageOnly)

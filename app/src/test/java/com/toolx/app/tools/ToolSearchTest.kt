@@ -33,7 +33,10 @@ class ToolSearchTest {
             "smaller pdf" to "Compress PDF",
             "combine pdf" to "Merge PDF",
             "pdf to picture" to "PDF to JPG",
-            "blur face in photo" to "Blur & pixelate",
+            "blur face in photo" to "Blur, pixelate & redact",
+            "redact image" to "Blur, pixelate & redact",
+            "black out screenshot" to "Blur, pixelate & redact",
+            "redact pdf" to "Redact PDF",
             "id photo" to "Passport photo",
             "mirror image" to "Rotate & flip",
             "change photo format" to "Compress & convert",
@@ -50,7 +53,33 @@ class ToolSearchTest {
             "square root" to "Exponents with steps",
             "power of a number" to "Exponents with steps",
             "decimal to fraction" to "Decimal to fraction with steps",
+            "image metadata" to "Image metadata",
+            "exif" to "Image metadata",
+            "remove location from photo" to "Remove metadata",
+            "remove metadata" to "Remove metadata",
+            "remove pdf metadata" to "Remove PDF metadata",
+            "pdf author" to "PDF metadata",
+            "meme" to "Meme generator",
+            "count words in pdf" to "PDF word counter",
+            "change pdf password" to "Change PDF password",
+            "sha256" to "Hash generator",
+            "compare text" to "Text diff",
+            "overused words" to "Duplicate word finder",
+            "pencil drawing" to "Photo to pencil sketch",
+            "stitch screenshots" to "Stitch screenshots",
+            "long screenshot" to "Stitch screenshots",
+            "pdf to html" to "PDF to HTML",
+            // Asked for on 2027-01-02, but already there under another name.
+            "extract pages" to "Split PDF",
+            "date difference" to "Day counter",
+            "business days" to "Day counter",
+            "time converter country" to "Time zones",
         ).forEach { (query, expected) -> assertEquals(query, expected, top(query)) }
+    }
+
+    @Test fun everyModuleToolHasAScreen() {
+        ToolRegistry.modules.forEach { m -> assertEquals(m.tools.map { it.id }.toSet(), m.screens.keys) }
+        assertEquals("ids are unique", ToolRegistry.all.size, ToolRegistry.all.map { it.id }.toSet().size)
     }
 
     @Test fun typosAreForgiven() {

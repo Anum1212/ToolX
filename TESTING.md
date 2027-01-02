@@ -6,7 +6,7 @@
 gradle --console=plain :app:testDebugUnitTest
 ```
 
-Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 240 tests in `app/src/test/`, and every expected value comes from an independent reference: SI/NIST unit definitions, standard amortization tables, and known math results.
+Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 269 tests in `app/src/test/`, and every expected value comes from an independent reference: SI/NIST unit definitions, standard amortization tables, and known math results.
 
 | Suite | Covers |
 |---|---|
@@ -23,11 +23,16 @@ Run with `JAVA_HOME` set to a JDK 21 (see CLAUDE.md). There are 240 tests in `ap
 | `ShoeSizesTest` (4) | Every system round-trips; US M = UK + 1 and US W = UK + 2.5 by definition; matches a common chart row (26 cm); kids' sizes only for small feet |
 | `RecentsTest` (2) | Recent tools: newest first, no duplicates, capped at 12 |
 | `ToolVisibilityTest` (3) | Hidden categories and tools disappear from the list and from search |
-| `ToolSearchTest` (7) | Natural-language search over the real tool list: the user's examples ("remove back image", "video backward"), 24 everyday phrasings and their expected top tool, typos ("revrese", "backgrund"), filler and unknown words ignored, every known word still required, synonyms matching whole words only, stemming and typo distance |
+| `ToolSearchTest` (8) | Natural-language search over the real tool list: the user's examples ("remove back image", "video backward"), 40-odd everyday phrasings and their expected top tool, typos ("revrese", "backgrund"), filler and unknown words ignored, every known word still required, every module tool has a screen and a unique id, synonyms matching whole words only, stemming and typo distance |
 | `MoreStepsTest` (11) | Simplifying via shared prime factors (48/36 = 4/3) and Euclid for big numbers, repeating decimals (1/7 = 0.(142857)), decimal to fraction incl. 0.1(6) = 1/6 and 1.2(45) = 137/110 with the 10x lines, powers (2¹⁰⁰ exact, negative and fractional exponents, 16^(3/4) = 8), huge powers as m × 10ᵉ, simplified roots (√72 = 6√2, ∛24 = 2∛3) |
 | `ClockMinutesTest` (6) | 9am = 540, 9:30 pm = 1290, 12 AM = 0, noon, 24-hour and "2130" forms, nonsense rejected, the steps, minutes back to clock time incl. the next day, a round trip over all 1,440 minutes |
 | `MusicMixTest` (12) | Add music: each track heard only in its stretch, a short part silent after one pass or repeating, overlaps summed with per-track volume, same result for any block size, the soft limiter on loud overlaps, fade-in/out ramps (also where a non-repeating part ends early), new-track defaults, fitted stretches following speed and part changes, moving and clamping, save/restore, mono and surround to stereo |
-| `PdfOpsTest` (11) | Page ranges (incl. open-ended and invalid), split groups, page labels, visual↔PDF coordinates for every /Rotate, crop mapping, anchors, content bounds (auto-trim), image page layout, downscale targets, text → Markdown |
+| `PdfOpsTest` (15) | Page ranges (incl. open-ended and invalid), split groups, page labels, visual↔PDF coordinates for every /Rotate, crop mapping, anchors, content bounds (auto-trim), image page layout, downscale targets, text → Markdown and HTML, XMP values, hyphenated line ends |
+| `ImageMetaTest` (6) | Hand-built JPEG, PNG and WebP files: private parts go, picture and colour bytes stay identical, orientation kept, damaged files refused |
+| `ImageFunTest` (5) | Sketch (flat areas become paper), meme text wrapping and shrinking, screenshot overlap found despite fixed bars, a changed clock and a scrollbar |
+| `CompareAndRepeatTest` (8) | Diff: the example from Myers' paper and 300 random pairs against a separate LCS; doubled and overused words |
+| `HashesTest` (3) | NIST (FIPS 180) and RFC 2202 / 4231 published values |
+| `ZoneSearchTest` (1) | Time zones by country, city and short name |
 | `MaskOpsTest` (14) | Mask alpha ramp, head finding (step shoulders, gradually sloping shoulders, a stray blob above the head), passport crop proportions and clamping, box mean, guided filter removing a 6 px overshoot (including navy vs dark red with equal brightness), bilinear resampling, 300 dpi sizes, print-sheet grid, hex colours |
 | `LinkCleanerTest` (19) | Real share links from Instagram (igsh, carousel index kept), YouTube (si, t kept), Spotify, TikTok, Google Maps (g_ep), X and Amazon (/ref= path); utm and click ids anywhere; unknown parameters kept unless "Remove all"; kept parameters not re-encoded; Google and Facebook redirect unwrapping; short-link flags; several links inside shared text, with trailing punctuation and brackets; short-link detection on plain strings; redirect Location resolving (absolute and relative); requests always https
 
@@ -174,3 +179,24 @@ A local release build calls itself 0.1.0 and has the release key, so the newest 
 - **Install:** the Install button opens Android's "allow from this source" step; backing out returns to the prompt with Install still available. The APK has the same certificate and a higher version code (105 > 1). **Not done:** allowing the source and finishing the install.
 - **Bug found and fixed:** a finished download reopened the prompt on every start, even after "Later". It now waits 24 hours; Settings still offers the install.
 - **Profit calculator:** (500 − 300) × 10 a day = 60,833.33 a month, 730,000 a year; 100,000 at 10% = 833.33 a month, 10,000 a year.
+
+## Redact in Blur, pixelate & redact (emulator, 2027-01-02)
+
+- Two boxes on a 1080×2400 screenshot, cover colour red: the saved PNG keeps its full size, both areas are solid, and there are no EXIF or text chunks.
+- **Bug found and fixed:** boxes started about 20 px after the touch point, leaving the first letter of a word visible. They now start at the touch point in both drag directions, in this tool and in Redact PDF (tap to remove still works there).
+- **Not done:** redacting "People" or "Background" on a real portrait.
+
+## Metadata, sketch, meme, stitch, PDF details, diff and hashes (emulator, 2027-01-02)
+
+Test files were a sideways photo with EXIF (GPS, author), XMP, a comment and trailing bytes, and a 2-page PDF with an info list, XMP, private app data and that photo inside. Saved files were pulled to the PC and searched for the planted words.
+
+- **Image metadata / Remove metadata:** camera, date and exposure shown; the clean copy has none of the planted words, its picture bytes are identical to the original's, and it still opens upright.
+- **PDF metadata:** reads fields from the info list or XMP; an edited subject was saved. **Remove PDF metadata:** none of the planted words left, including those inside the embedded photo.
+- **Change PDF password:** a wrong current password is refused; afterwards Unlock PDF refuses the old password and opens with the new one.
+- **Word counter, PDF to HTML:** per-page counts and the saved HTML (heading, joined paragraph, both lists, escaped characters) are right.
+- **Stitch screenshots:** two real scrolled screenshots of Android Settings (2 × 2400 px) became one seamless 1080 × 3227 px picture.
+- **Sketch, Meme:** previews and saved files checked by eye, on a drawn test picture only.
+- **Not tested:** a real camera photo (HDR, HEIC, motion photo), cleaning several photos at once, very long stitches, PDFs over 2 pages.
+- **Text diff, Duplicate word finder, Hash generator, Time zones:** changed words highlighted; doubles found and "had had" marked as possibly correct; all four hashes of a file match `sha1sum`…`sha512sum` on the PC; Germany found by name and added at the right time.
+- **Bugs found and fixed:** Hash generator wasn't registered (a search test caught it, and a new test now checks every module tool); both Text diff boxes were labelled "Text"; the HTML preview had no list marks.
+- **Photo location:** shown for a photo picked from Downloads (51.507350° N, 0.127758° W, as planted). For the same photo in DCIM/Camera picked from Recent, Android blanks it; "Show the location" asks for the permission, and the position then appears with both "Allow all" and "Allow limited access". "Don't allow" keeps it hidden and can be asked again. Checked on Android 17 (API 37) only.

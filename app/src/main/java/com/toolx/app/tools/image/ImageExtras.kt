@@ -201,7 +201,7 @@ internal fun PhotoFrame(tool: Tool, onBack: () -> Unit, onNew: () -> Unit = {}, 
 
 /** Bitmap fitted to the width (max 380 dp tall), on a checkerboard so transparency shows. */
 @Composable
-private fun Preview(bitmap: Bitmap, checker: Boolean = false) {
+internal fun Preview(bitmap: Bitmap, checker: Boolean = false) {
     val img = remember(bitmap) { bitmap.asImageBitmap() }
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val aspect = bitmap.width.toFloat() / bitmap.height
@@ -253,7 +253,7 @@ fun RoundCornersScreen(tool: Tool, onBack: () -> Unit) {
 }
 
 /** Decodes the full image, applies [op] and saves. */
-private suspend fun saveFull(context: Context, uri: Uri, tag: String, format: OutputFormat, op: (Bitmap) -> Bitmap): SavedMedia =
+internal suspend fun saveFull(context: Context, uri: Uri, tag: String, format: OutputFormat, op: (Bitmap) -> Bitmap): SavedMedia =
     withContext(Dispatchers.IO) {
         val src = ImageEngine.decode(context, uri)
         val out = op(src)

@@ -2,6 +2,7 @@ package com.toolx.app.tools.dev
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DataArray
+import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,8 +28,15 @@ object DevTools : ToolModule {
             "dev_base", "Base converter", "Binary, octal, decimal, hex, any base", Icons.Rounded.DataArray, ToolCategory.DEV,
             available = true, keywords = listOf("binary", "hex", "hexadecimal", "octal", "decimal", "radix", "base"),
         ),
+        Tool(
+            "dev_hash", "Hash generator", "SHA-1, SHA-256, SHA-384, SHA-512 and HMAC", Icons.Rounded.Fingerprint, ToolCategory.DEV,
+            available = true, keywords = listOf("sha", "sha256", "hmac", "checksum", "digest", "verify", "file"),
+        ),
     )
-    override val screens: Map<String, ToolScreenFn> = mapOf("dev_base" to { tool, back -> BaseConverterScreen(tool, back) })
+    override val screens: Map<String, ToolScreenFn> = mapOf(
+        "dev_base" to { tool, back -> BaseConverterScreen(tool, back) },
+        "dev_hash" to { tool, back -> HashScreen(tool, back) },
+    )
 }
 
 private val bases = listOf(2 to "Binary", 8 to "Octal", 10 to "Decimal", 16 to "Hex")

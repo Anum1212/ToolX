@@ -37,13 +37,18 @@ object BlurOps {
         val tmp = IntArray(max(w, h))
         for (shift in intArrayOf(24, 16, 8, 0)) {
             for (i in src.indices) ch[i] = (src[i] ushr shift) and 255
-            repeat(3) {
-                for (y in 0 until h) pass(ch, y * w, 1, w, radius, tmp)
-                for (x in 0 until w) pass(ch, x, w, h, radius, tmp)
-            }
+            blurChannel(ch, w, h, radius, tmp)
             for (i in out.indices) out[i] = out[i] or (ch[i] shl shift)
         }
         return out
+    }
+
+    /** The same blur on one channel of values 0..255, in place. */
+    fun blurChannel(ch: IntArray, w: Int, h: Int, radius: Int, tmp: IntArray = IntArray(max(w, h))) {
+        repeat(3) {
+            for (y in 0 until h) pass(ch, y * w, 1, w, radius, tmp)
+            for (x in 0 until w) pass(ch, x, w, h, radius, tmp)
+        }
     }
 
     /** One box pass over [n] values starting at [start], [step] apart. */
@@ -110,6 +115,12 @@ object BlurOps {
         }
     }
 
+    /**
+     * For redaction: every pixel the soft mask touches at all is covered fully, so no half-blended
+     * edge lets the original show through.
+     */
+    fun hardMask(mask: FloatArray): FloatArray = FloatArray(mask.size) { if (mask[it] > 0f) 1f else 0f }
+
     /** The whole operation on one pixel buffer. [mask] says where the effect goes. */
     fun apply(src: IntArray, w: Int, h: Int, effect: Effect, strength: Float, mask: FloatArray, solidColor: Int = 0xFF000000.toInt()): IntArray {
         val size = sizeFor(effect, strength, max(w, h))
@@ -118,6 +129,6 @@ object BlurOps {
             Effect.PIXELATE -> pixelate(src, w, h, size)
             Effect.SOLID -> IntArray(src.size) { solidColor }
         }
-        return blend(src, fx, mask)
+        return blend(src, fx, if (effect == Effect.SOLID) hardMask(mask) else mask)
     }
 }

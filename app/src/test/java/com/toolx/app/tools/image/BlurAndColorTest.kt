@@ -60,6 +60,18 @@ class BlurAndColorTest {
         }
     }
 
+    @Test fun redactCoversSoftEdgesCompletely() {
+        // Even 1% of mask must be fully covered: no trace of the original may survive.
+        val src = IntArray(6) { grey(10 + it * 40) }
+        val mask = floatArrayOf(0f, 0.01f, 0.5f, 0.99f, 1f, 0f)
+        for (color in RedactColor.entries) {
+            val c = color.argb
+            val expected = intArrayOf(src[0], c, c, c, c, src[5])
+            assertArrayEquals(expected, BlurEngine.render(src, 6, 1, BlurOps.Effect.SOLID, 0.5f, mask, c))
+            assertArrayEquals(expected, BlurOps.apply(src, 6, 1, BlurOps.Effect.SOLID, 0.5f, mask, c))
+        }
+    }
+
     @Test fun effectSizeScalesWithTheImage() {
         assertEquals(2 * BlurOps.sizeFor(BlurOps.Effect.PIXELATE, 0.5f, 1000), BlurOps.sizeFor(BlurOps.Effect.PIXELATE, 0.5f, 2000))
     }

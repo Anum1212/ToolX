@@ -8,6 +8,11 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Create
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.SentimentVerySatisfied
+import androidx.compose.material.icons.rounded.ViewDay
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.CropRotate
 import androidx.compose.material.icons.rounded.AssignmentInd
@@ -72,6 +77,11 @@ object ToolIds {
     const val IMAGE_WATERMARK = "image_watermark"
     const val IMAGE_BLUR = "image_blur"
     const val IMAGE_COLOR_CODES = "image_color_codes"
+    const val IMAGE_METADATA = "image_metadata"
+    const val IMAGE_REMOVE_METADATA = "image_remove_metadata"
+    const val IMAGE_SKETCH = "image_sketch"
+    const val IMAGE_MEME = "image_meme"
+    const val IMAGE_STITCH = "image_stitch"
     const val IMAGES_TO_PDF = "images_to_pdf"
 }
 
@@ -137,7 +147,12 @@ object ToolRegistry {
         Tool(ToolIds.IMAGE_COLOR_PICKER, "Color picker", "Pick colors from a photo", Icons.Rounded.Colorize, ToolCategory.IMAGE, available = true, keywords = listOf("hex", "rgb", "palette")),
         Tool(ToolIds.IMAGE_COLOR_CODES, "Color codes", "Pick any colour; HEX ↔ RGB, HSL, CMYK", Icons.Rounded.Palette, ToolCategory.IMAGE, available = true, keywords = listOf("hex", "rgb", "hsl", "cmyk", "colour", "color", "code", "convert", "wheel", "contrast")),
         Tool(ToolIds.IMAGE_WATERMARK, "Watermark image", "Stamp text or a logo on a photo", Icons.AutoMirrored.Rounded.BrandingWatermark, ToolCategory.IMAGE, available = true, keywords = listOf("logo", "text")),
-        Tool(ToolIds.IMAGE_BLUR, "Blur & pixelate", "Hide faces, plates or details, or blur the background", Icons.Rounded.BlurOn, ToolCategory.IMAGE, available = true, keywords = listOf("blur", "pixelate", "censor", "hide", "face", "privacy", "redact", "mosaic", "portrait", "background")),
+        Tool(ToolIds.IMAGE_BLUR, "Blur, pixelate & redact", "Hide faces, plates or private details, or blur the background", Icons.Rounded.BlurOn, ToolCategory.IMAGE, available = true, keywords = listOf("blur", "pixelate", "censor", "hide", "face", "privacy", "redact", "black box", "black out", "cover", "screenshot", "mosaic", "portrait", "background")),
+        Tool(ToolIds.IMAGE_SKETCH, "Photo to pencil sketch", "Turn a photo into a pencil drawing", Icons.Rounded.Create, ToolCategory.IMAGE, available = true, keywords = listOf("drawing", "draw", "art", "cartoon", "effect", "filter")),
+        Tool(ToolIds.IMAGE_MEME, "Meme generator", "Classic top and bottom text on any image", Icons.Rounded.SentimentVerySatisfied, ToolCategory.IMAGE, available = true, keywords = listOf("caption", "funny", "impact", "write")),
+        Tool(ToolIds.IMAGE_STITCH, "Stitch screenshots", "Join screenshots into one long image", Icons.Rounded.ViewDay, ToolCategory.IMAGE, available = true, keywords = listOf("long screenshot", "scroll", "scrolling", "vertical", "merge", "join", "combine")),
+        Tool(ToolIds.IMAGE_METADATA, "Image metadata", "See EXIF, camera, location and dimensions", Icons.Rounded.Info, ToolCategory.IMAGE, available = true, keywords = listOf("exif", "gps", "details", "info", "properties", "iso", "date")),
+        Tool(ToolIds.IMAGE_REMOVE_METADATA, "Remove metadata", "Strip EXIF and location without losing quality", Icons.Rounded.CleaningServices, ToolCategory.IMAGE, available = true, keywords = listOf("exif", "gps", "privacy", "clean", "details")),
     )
 
     fun find(id: String?): Tool? = all.firstOrNull { it.id == id }

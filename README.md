@@ -15,7 +15,9 @@ A personal Android toolbox for video, audio and image tasks. Everything runs on 
 | Split | ✅ | Reverse | ✅ | Watermark (text or logo, tiled) | ✅ |
 | Merge | ✅ | Noise reduction (with before/after preview) | ✅ | Remove background (people) | ✅ |
 | Speed | ✅ | Edit tags (title, artist, album, cover…) | ✅ | Passport photo (+ 4×6 print sheet) | ✅ |
-| Reverse (up to 60 s, with sound) | ✅ | | | Blur & pixelate (boxes, background or people) | ✅ |
+| Reverse (up to 60 s, with sound) | ✅ | | | Blur, pixelate & redact (boxes, background or people) | ✅ |
+| | | | | Image metadata (EXIF, camera, location), Remove metadata (lossless) | ✅ |
+| | | | | Photo to pencil sketch, Meme generator, Stitch screenshots | ✅ |
 | Video to GIF | ✅ | | | Color codes (HSV picker, HEX ↔ RGB, contrast, favourites) | ✅ |
 | Convert (H.264 / H.265 MP4) | ✅ | | | | |
 | Add music (several tracks, each part placed on the video, overlap, volume, speed, fades) | ✅ |
@@ -27,7 +29,7 @@ Audio exports are AAC in `.m4a` unless Convert picks another format. There's no 
 
 | Pages | Convert | Stamp & secure |
 |---|---|---|
-| Merge, Split (ranges / every N / extract), Organize (reorder, rotate, delete), Rotate, Crop (auto-trim to content) | PDF to JPG/PNG (72–300 dpi), Images to PDF (A4 / Letter / fit), PDF to text or Markdown | Page numbers, Watermark, Sign (drawn), Redact (true removal), Protect (AES-256), Unlock, Compress, Repair |
+| Merge, Split (ranges / every N / extract), Organize (reorder, rotate, delete), Rotate, Crop (auto-trim to content) | PDF to JPG/PNG (72–300 dpi), Images to PDF (A4 / Letter / fit), PDF to text or Markdown, PDF to HTML | Page numbers, Watermark, Sign (drawn), Redact (true removal), Protect (AES-256), Unlock, Change password, Compress, Repair, PDF metadata, Remove metadata, Word counter |
 
 Not built yet (possible offline): Edit PDF (add text/images), Scan to PDF, OCR, Compare, PDF forms.
 Not possible offline: PDF ↔ Word/PowerPoint/Excel, HTML to PDF from a URL, AI summarizer, Translate, PDF/A.
@@ -36,13 +38,13 @@ Not possible offline: PDF ↔ Word/PowerPoint/Excel, HTML to PDF from a URL, AI 
 
 | Category | Tools |
 |---|---|
-| Text (16) | Text cases, Find & replace, Sort lines, Text counter, Repeat, Remove white spaces / empty lines / duplicate lines / duplicate words / line breaks, Prefix/suffix, Number lines, Reverse text / lines / words, Add line breaks |
+| Text (18) | Text cases, Find & replace, Sort lines, Text counter, Repeat, Remove white spaces / empty lines / duplicate lines / duplicate words / line breaks, Prefix/suffix, Number lines, Reverse text / lines / words, Add line breaks, Text diff, Duplicate word finder |
 | Units (13) | Length, Area, Mass, Temperature, Cooking, Time, Energy, Angle, Speed, Data, Data transfer, CSS units, Shoe size (EU, UK, US men/women, kids, Japan, Mondopoint/Korea/China, Australia, Brazil, Russia) |
 | Calculate (17) | Percentage, Average, Proportion, Aspect ratio, Prime number, Factorial, Age, Time calculator, Clock time ↔ minutes, plus step-by-step working for addition (carries), subtraction (borrowing), long multiplication, division, fractions (+ − × ÷, mixed and whole numbers), fraction simplifying, decimal to fraction (repeating decimals too) and exponents (powers and simplified roots) |
 | General (15) | Clean link (strips trackers like igsh, si, utm; also in the share sheet), Ruler, Morse code (beeps, flashlight or screen), SOS signal, Flashlight (strobe, brightness), QR code maker, QR scanner, Qibla, Roman numerals, Number to words (incl. lakh/crore), Compass, Text ↔ bytes, Time zones, Level, Day counter |
 | Finance (5) | Loan EMI, Profit calculator (business or savings, monthly and yearly), Investment (lump sum + SIP), Bill splitter, Discount |
 | Random (6) | Lucky wheel, Flip a coin, Yes or no, Rock paper scissors, Roll dice, Password generator (random, easy-to-type, PIN) |
-| Developer (1) | Base converter |
+| Developer (2) | Base converter, Hash generator (SHA-1/256/384/512, HMAC, files) |
 
 Not built, by decision: Currency (needs live exchange rates, which conflicts with "no network") and a "Sound" unit converter.
 

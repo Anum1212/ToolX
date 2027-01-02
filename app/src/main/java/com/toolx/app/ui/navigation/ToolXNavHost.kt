@@ -117,6 +117,11 @@ private fun ToolScreen(tool: Tool, onBack: () -> Unit) {
         ToolIds.IMAGE_WATERMARK -> com.toolx.app.tools.image.WatermarkImageScreen(tool, onBack)
         ToolIds.IMAGE_BLUR -> com.toolx.app.tools.image.BlurScreen(tool, onBack)
         ToolIds.IMAGE_COLOR_CODES -> com.toolx.app.tools.image.ColorCodesScreen(tool, onBack)
+        ToolIds.IMAGE_METADATA -> com.toolx.app.tools.image.ImageMetadataScreen(tool, onBack)
+        ToolIds.IMAGE_REMOVE_METADATA -> com.toolx.app.tools.image.RemoveMetadataScreen(tool, onBack)
+        ToolIds.IMAGE_SKETCH -> com.toolx.app.tools.image.SketchScreen(tool, onBack)
+        ToolIds.IMAGE_MEME -> com.toolx.app.tools.image.MemeScreen(tool, onBack)
+        ToolIds.IMAGE_STITCH -> com.toolx.app.tools.image.StitchScreen(tool, onBack)
         else -> ToolRegistry.moduleScreen(tool.id)?.invoke(tool, onBack) ?: ComingSoonScreen(tool, onBack)
     }
 }

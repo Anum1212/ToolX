@@ -93,10 +93,13 @@ object TextOps {
             lines = if (s.isEmpty()) 0 else lines(s).size,
             sentences = Regex("[^.!?]+[.!?]+|[^.!?]+$").findAll(s.trim()).count { it.value.isNotBlank() },
             paragraphs = s.split(Regex("\\n\\s*\\n")).count { it.isNotBlank() },
-            readingSeconds = (words * 60.0 / 238).toInt(),  // average silent reading speed
-            speakingSeconds = (words * 60.0 / 140).toInt(),
+            readingSeconds = readingSeconds(words),
+            speakingSeconds = speakingSeconds(words),
         )
     }
+
+    fun readingSeconds(words: Int) = (words * 60.0 / 238).toInt() // average silent reading speed
+    fun speakingSeconds(words: Int) = (words * 60.0 / 140).toInt()
 
     // ---------- Repeat ----------
 

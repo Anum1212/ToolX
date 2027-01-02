@@ -79,6 +79,7 @@ import com.toolx.app.ui.common.ProcessingStatus
 import com.toolx.app.ui.common.SectionLabel
 import com.toolx.app.ui.common.TextInput
 import com.toolx.app.ui.common.ToggleChip
+import com.toolx.app.ui.common.detectBoxDrag
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import kotlinx.coroutines.CancellationException
@@ -409,10 +410,9 @@ private fun RedactCanvas(page: Bitmap, boxes: List<CropRect>, onAdd: (CropRect) 
                     }
                 }
                 .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragStart = { drag = it to it },
-                        onDrag = { change, _ -> change.consume(); drag = drag?.copy(second = change.position) },
-                        onDragEnd = {
+                    detectBoxDrag(
+                        onDrag = { from, to -> drag = from to to },
+                        onEnd = {
                             drag?.let { (a, b) ->
                                 if (abs(a.x - b.x) > 6.dp.toPx() && abs(a.y - b.y) > 6.dp.toPx()) {
                                     fun nx(v: Float) = (v / size.width).coerceIn(0f, 1f)
@@ -422,7 +422,7 @@ private fun RedactCanvas(page: Bitmap, boxes: List<CropRect>, onAdd: (CropRect) 
                             }
                             drag = null
                         },
-                        onDragCancel = { drag = null },
+                        onCancel = { drag = null },
                     )
                 },
         ) {
@@ -478,7 +478,7 @@ fun PdfRedactScreen(tool: Tool, onBack: () -> Unit) {
 // ---------- Protect / Unlock ----------
 
 @Composable
-private fun PasswordField(value: String, onChange: (String) -> Unit, label: String) {
+internal fun PasswordField(value: String, onChange: (String) -> Unit, label: String) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
         visualTransformation = PasswordVisualTransformation(),

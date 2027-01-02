@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Size
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -48,6 +47,7 @@ import com.toolx.app.ui.common.Note
 import com.toolx.app.ui.common.OptionChips
 import com.toolx.app.ui.common.ProcessingStatus
 import com.toolx.app.ui.common.SectionLabel
+import com.toolx.app.ui.common.detectBoxDrag
 import androidx.compose.foundation.systemGestureExclusion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -60,7 +60,12 @@ import kotlin.math.sqrt
 /** Where the effect goes. */
 enum class BlurArea(val label: String) { BOXES("Areas you draw"), BACKGROUND("Background"), PEOPLE("People") }
 
-private val EffectLabels = mapOf(Effect.BLUR to "Blur", Effect.PIXELATE to "Pixelate", Effect.SOLID to "Black box")
+private val EffectLabels = mapOf(Effect.BLUR to "Blur", Effect.PIXELATE to "Pixelate", Effect.SOLID to "Redact")
+
+/** Colour that covers a redacted area. */
+enum class RedactColor(val label: String, val argb: Int) {
+    BLACK("Black", 0xFF000000.toInt()), WHITE("White", 0xFFFFFFFF.toInt()), GREY("Grey", 0xFF808080.toInt()), RED("Red", 0xFFD32F2F.toInt())
+}
 
 object BlurEngine {
     /** Three full-size buffers plus the bitmap; 12 MP keeps that under ~200 MB. */
@@ -82,7 +87,7 @@ object BlurEngine {
      * Applies the effect only inside the bounding box of [mask] (plus enough margin for the blur
      * to see its neighbours), so a couple of small boxes on a big photo stay quick.
      */
-    fun render(src: IntArray, w: Int, h: Int, effect: Effect, strength: Float, mask: FloatArray): IntArray {
+    fun render(src: IntArray, w: Int, h: Int, effect: Effect, strength: Float, mask: FloatArray, solidColor: Int = RedactColor.BLACK.argb): IntArray {
         var x0 = w; var y0 = h; var x1 = -1; var y1 = -1
         for (y in 0 until h) for (x in 0 until w) if (mask[y * w + x] > 0f) {
             if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
@@ -102,9 +107,9 @@ object BlurEngine {
         val fx = when (effect) {
             Effect.BLUR -> BlurOps.blur(sub, cw, ch, size)
             Effect.PIXELATE -> BlurOps.pixelate(sub, cw, ch, size)
-            Effect.SOLID -> IntArray(sub.size) { 0xFF000000.toInt() }
+            Effect.SOLID -> IntArray(sub.size) { solidColor }
         }
-        val done = BlurOps.blend(sub, fx, subMask)
+        val done = BlurOps.blend(sub, fx, if (effect == Effect.SOLID) BlurOps.hardMask(subMask) else subMask)
         val out = src.copyOf()
         for (y in 0 until ch) System.arraycopy(done, y * cw, out, (cy0 + y) * w + cx0, cw)
         return out
@@ -113,7 +118,7 @@ object BlurEngine {
     fun pixels(b: Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
 
     suspend fun export(
-        context: Context, uri: Uri, effect: Effect, strength: Float, area: BlurArea, boxes: List<Box>, seg: Segmented?,
+        context: Context, uri: Uri, effect: Effect, strength: Float, area: BlurArea, boxes: List<Box>, seg: Segmented?, color: RedactColor,
     ): SavedMedia = withContext(Dispatchers.Default) {
         val size = ImageEngine.readSize(context, uri)
         val target = size?.let {
@@ -125,10 +130,10 @@ object BlurEngine {
         else decoded.copy(Bitmap.Config.ARGB_8888, true).also { decoded.recycle() }
         val w = bmp.width; val h = bmp.height
         val mask = areaMask(area, boxes, seg?.confidence, seg?.width ?: 0, seg?.height ?: 0, w, h)
-        val out = render(pixels(bmp), w, h, effect, strength, mask)
+        val out = render(pixels(bmp), w, h, effect, strength, mask, color.argb)
         bmp.setPixels(out, 0, w, 0, 0, w, h)
         val png = context.contentResolver.getType(uri) == "image/png"
-        ImageEngine.save(context, bmp, "blurred", if (png) OutputFormat.PNG else OutputFormat.JPEG, 95)
+        ImageEngine.save(context, bmp, if (effect == Effect.SOLID) "redacted" else "blurred", if (png) OutputFormat.PNG else OutputFormat.JPEG, 95)
     }
 }
 
@@ -144,6 +149,7 @@ fun BlurScreen(tool: Tool, onBack: () -> Unit) {
     var effect by rememberSaveable { mutableStateOf(Effect.PIXELATE) }
     var area by rememberSaveable { mutableStateOf(BlurArea.BOXES) }
     var strength by rememberSaveable { mutableFloatStateOf(0.5f) }
+    var color by rememberSaveable { mutableStateOf(RedactColor.BLACK) }
     var boxes by rememberSaveable(stateSaver = BoxListSaver) { mutableStateOf(emptyList()) }
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -162,13 +168,13 @@ fun BlurScreen(tool: Tool, onBack: () -> Unit) {
         val personShare = remember(seg) { seg?.let { s -> s.confidence.count { it > 0.5f }.toFloat() / s.confidence.size } }
 
         var shown by remember(working) { mutableStateOf<Bitmap?>(null) }
-        LaunchedEffect(working, effect, strength, area, boxes, seg) {
+        LaunchedEffect(working, effect, strength, area, boxes, seg, color) {
             if (shown != null) delay(120)
             shown = withContext(Dispatchers.Default) {
                 val w = working.width; val h = working.height
                 val s = seg
                 val mask = BlurEngine.areaMask(area, boxes, s?.confidence, s?.width ?: 0, s?.height ?: 0, w, h)
-                Bitmap.createBitmap(BlurEngine.render(src, w, h, effect, strength, mask), w, h, Bitmap.Config.ARGB_8888)
+                Bitmap.createBitmap(BlurEngine.render(src, w, h, effect, strength, mask, color.argb), w, h, Bitmap.Config.ARGB_8888)
             }
         }
 
@@ -185,7 +191,7 @@ fun BlurScreen(tool: Tool, onBack: () -> Unit) {
             segFailed -> Note("Couldn't look for people in this photo.", error = true)
             seg == null -> Note("Finding people…")
             (personShare ?: 0f) < 0.005f -> Note("No person found in this photo. Use \"Areas you draw\" instead.", error = true)
-            area == BlurArea.BACKGROUND -> Note("Blurs everything except people, like portrait mode. People only: it doesn't find pets or objects.")
+            area == BlurArea.BACKGROUND -> Note((if (effect == Effect.SOLID) "Covers everything except people." else "Hides everything except people, like portrait mode.") + " People only: it doesn't find pets or objects.")
             else -> Note("Hides every person in the photo.")
         }
 
@@ -194,16 +200,20 @@ fun BlurScreen(tool: Tool, onBack: () -> Unit) {
         if (effect != Effect.SOLID) {
             SectionLabel("Strength ${(strength * 100).roundToInt()}%")
             Slider(strength, { strength = it; vm.reset() }, valueRange = 0.05f..1f, modifier = Modifier.fillMaxWidth().systemGestureExclusion())
+        } else {
+            SectionLabel("Cover colour")
+            OptionChips(RedactColor.entries, color, label = { it.label }) { color = it; vm.reset() }
+            Note("The covered part is replaced in the saved copy, so it can't be recovered. The copy also leaves out hidden photo details such as location. Your original photo isn't changed.")
         }
-        if (area != BlurArea.BACKGROUND) Note("To hide private details for good, use Pixelate at high strength or Black box. A light blur can sometimes be partly undone.")
+        if (effect != Effect.SOLID && area != BlurArea.BACKGROUND) Note("To hide private details for good, use Redact. Blurred or pixelated text can sometimes be worked out.")
 
         val ready = when (area) {
             BlurArea.BOXES -> boxes.isNotEmpty()
             else -> seg != null && (personShare ?: 0f) >= 0.005f
         }
         ExportButton("Save", state, enabled = ready && !(needsPeople && seg == null)) {
-            val e = effect; val s = strength; val a = area; val b = boxes; val sg = seg
-            vm.run { ctx, _ -> BlurEngine.export(ctx, uri, e, s, a, b, sg) }
+            val e = effect; val s = strength; val a = area; val b = boxes; val sg = seg; val c = color
+            vm.run { ctx, _ -> BlurEngine.export(ctx, uri, e, s, a, b, sg, c) }
         }
         ProcessingStatus(state, onCancel = vm::cancel)
     }
@@ -225,12 +235,10 @@ private fun BoxCanvas(bitmap: Bitmap, boxes: List<Box>?, onBox: (Box) -> Unit) {
             Modifier.size(w, h).then(
                 if (boxes == null) Modifier else Modifier.pointerInput(Unit) {
                     fun n(o: Offset) = Offset((o.x / size.width).coerceIn(0f, 1f), (o.y / size.height).coerceIn(0f, 1f))
-                    var start = Offset.Zero
-                    detectDragGestures(
-                        onDragStart = { start = n(it); drawing = Box(start.x, start.y, start.x, start.y) },
-                        onDrag = { change, _ -> change.consume(); val p = n(change.position); drawing = Box(start.x, start.y, p.x, p.y) },
-                        onDragEnd = { drawing?.normalized()?.takeIf { it.isUsable }?.let(add); drawing = null },
-                        onDragCancel = { drawing = null },
+                    detectBoxDrag(
+                        onDrag = { from, to -> val a = n(from); val b = n(to); drawing = Box(a.x, a.y, b.x, b.y) },
+                        onEnd = { drawing?.normalized()?.takeIf { it.isUsable }?.let(add); drawing = null },
+                        onCancel = { drawing = null },
                     )
                 },
             ),

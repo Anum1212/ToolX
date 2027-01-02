@@ -131,4 +131,47 @@ class PdfOpsTest {
         )
         assertEquals("", PdfOps.toMarkdown(emptyList()))
     }
+
+    @Test fun textBecomesSemanticHtml() {
+        fun l(t: String, size: Float = 10f, gap: Boolean = false) = PdfOps.TextLine(t, size, gap)
+        val html = PdfOps.toHtmlBody(
+            listOf(
+                l("Report", 20f), l("Fish & <chips> infor-"), l("mation here."), l("• one"), l("• two"), l("3. three"), l("4. four"), l("Last words.", gap = true),
+            ),
+        )
+        assertEquals(
+            """
+            <h1 dir="auto">Report</h1>
+            <p dir="auto">Fish &amp; &lt;chips&gt; information here.</p>
+            <ul>
+              <li dir="auto">one</li>
+              <li dir="auto">two</li>
+            </ul>
+            <ol start="3">
+              <li dir="auto">three</li>
+              <li dir="auto">four</li>
+            </ol>
+            <p dir="auto">Last words.</p>
+            """.trimIndent(),
+            html,
+        )
+        assertEquals(true, PdfOps.htmlPage("A < B", html).contains("<title>A &lt; B</title>"))
+    }
+
+    @Test fun xmpValuesInEveryForm() {
+        val xml = """<rdf:Description pdf:Producer="Tool &amp; Co"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">My file</rdf:li></rdf:Alt></dc:title>
+            <dc:creator><rdf:Seq><rdf:li>Ann</rdf:li><rdf:li>Bob</rdf:li></rdf:Seq></dc:creator><xmp:CreatorTool>Writer</xmp:CreatorTool></rdf:Description>"""
+        assertEquals("My file", PdfOps.xmpValue(xml, "dc:title"))
+        assertEquals("Ann, Bob", PdfOps.xmpValue(xml, "dc:creator"))
+        assertEquals("Writer", PdfOps.xmpValue(xml, "xmp:CreatorTool"))
+        assertEquals("Tool & Co", PdfOps.xmpValue(xml, "pdf:Producer"))
+        assertEquals(null, PdfOps.xmpValue(xml, "pdf:Keywords"))
+    }
+
+    @Test fun hyphenatedLineEndsAreOneWord() = assertEquals("information well-known\nX-\nRay", PdfOps.joinHyphens("infor-\nmation well-known\nX-\nRay"))
+
+    @Test fun previewWritesListMarks() = assertEquals(
+        "<h1><br>T</h1><p>• a</p><p>3. b</p><p>4. c</p>",
+        PdfOps.previewHtml("<h1>T</h1>\n<ul>\n  <li>a</li>\n</ul>\n<ol start=\"3\">\n  <li>b</li>\n  <li>c</li>\n</ol>"),
+    )
 }

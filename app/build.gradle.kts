@@ -91,6 +91,7 @@ dependencies {
     implementation(libs.media3.ui)
 
     implementation(libs.coil.compose)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.mlkit.segmentation.selfie)
     implementation(libs.pdfbox.android)
     implementation(libs.jaudiotagger)

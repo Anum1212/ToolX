@@ -214,6 +214,11 @@ fun ResultCard(rows: List<Pair<String, String>>, modifier: Modifier = Modifier, 
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             title?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
             rows.forEach { (label, value) ->
+                // A long value would squeeze its label away, so it goes underneath.
+                if (value.length > 30) Column(Modifier.fillMaxWidth().clickable { copyToClipboard(context, value) }) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium)
+                    Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                } else
                 Row(
                     Modifier.fillMaxWidth().clickable { copyToClipboard(context, value) },
                     verticalAlignment = Alignment.CenterVertically,

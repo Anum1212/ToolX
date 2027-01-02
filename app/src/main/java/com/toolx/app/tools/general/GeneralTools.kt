@@ -71,7 +71,6 @@ import com.toolx.app.tools.ToolScreenFn
 import com.toolx.app.ui.common.BigResult
 import com.toolx.app.ui.common.ChipRow
 import com.toolx.app.ui.common.DateField
-import com.toolx.app.ui.common.Dropdown
 import com.toolx.app.ui.common.Note
 import com.toolx.app.ui.common.NumberField
 import com.toolx.app.ui.common.OptionChips
@@ -116,9 +115,9 @@ object GeneralTools : ToolModule {
         t("gen_words", "Number to words", "1234 → one thousand two hundred…", Icons.Rounded.Translate, "spell", "cheque", "words", "lakh", "crore"),
         t("gen_compass", "Compass", "Heading from the phone's sensors", Icons.Rounded.Explore, "north", "direction", "heading"),
         t("gen_bytes", "Text ↔ bytes", "UTF-8 bytes as hex, binary or Base64", Icons.Rounded.Code, "string", "byte", "hex", "base64", "utf8", "encode"),
-        t("gen_timezone", "Time zones", "Convert a time across zones", Icons.Rounded.Language, "timezone", "utc", "gmt", "world clock"),
+        t("gen_timezone", "Time zones", "Convert a time from one country to another", Icons.Rounded.Language, "timezone", "utc", "gmt", "world clock", "converter", "city", "abroad"),
         t("gen_level", "Level", "Bubble level and tilt angles", Icons.Rounded.ControlCamera, "spirit level", "bubble", "tilt", "angle", "flat"),
-        t("gen_days", "Day counter", "Days between dates, or add days", Icons.Rounded.CalendarMonth, "date", "countdown", "days", "business days"),
+        t("gen_days", "Day counter", "Days between dates, or add days", Icons.Rounded.CalendarMonth, "date", "countdown", "days", "business days", "difference", "weeks", "weekdays"),
     )
 
     override val screens: Map<String, ToolScreenFn> = mapOf(
@@ -428,7 +427,9 @@ private val DEFAULT_ZONES = listOf("UTC", "Europe/London", "America/New_York", "
 private val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
 private val LocalDateSaver = Saver<LocalDate, String>({ it.toString() }, { LocalDate.parse(it) })
 
-private fun zoneLabel(id: String) = id.substringAfterLast('/').replace('_', ' ') + if ('/' in id) " (${id.substringBefore('/')})" else ""
+private val zonePlaces: List<ZonePlace> by lazy { zoneIds.map(::zonePlace).sortedBy { it.label } }
+
+private fun zoneLabel(id: String) = zonePlace(id).label
 
 @Composable
 private fun TimezoneScreen(tool: Tool, onBack: () -> Unit) {
@@ -440,7 +441,7 @@ private fun TimezoneScreen(tool: Tool, onBack: () -> Unit) {
     val targetList = targets.split(";").filter { it.isNotEmpty() }
 
     ToolScaffold(tool.title, onBack) {
-        Dropdown("From time zone", (listOf(local) + zoneIds).distinct(), fromZone, ::zoneLabel, { fromZone = it })
+        ZoneField("From", zoneLabel(fromZone), zonePlaces) { fromZone = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DateField("Date", date, { date = it }, Modifier.weight(1f))
             TextInput(time, { time = it }, "Time (HH:MM)", Modifier.weight(1f))
@@ -459,7 +460,7 @@ private fun TimezoneScreen(tool: Tool, onBack: () -> Unit) {
                     "${zoneLabel(id)}  UTC${z.offset.id.replace("Z", "+00:00")}" to z.format(timeFmt) + shift
                 },
             )
-            Dropdown("Add a zone", zoneIds, zoneIds.first(), ::zoneLabel, { id -> if (id !in targetList) targets = (targetList + id).joinToString(";") })
+            ZoneField("Add a country or city", "", zonePlaces) { id -> if (id !in targetList) targets = (targetList + id).joinToString(";") }
             if (targetList.size > 1) TextButton(onClick = { targets = targetList.dropLast(1).joinToString(";") }) { Text("Remove last zone") }
         }
     }
